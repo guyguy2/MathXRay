@@ -1,0 +1,230 @@
+package com.happypuppy.mathx_ray.ui.components
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.happypuppy.mathx_ray.domain.AdditionStage
+import com.happypuppy.mathx_ray.domain.AdditionStep
+import com.happypuppy.mathx_ray.domain.Stage
+import com.happypuppy.mathx_ray.domain.SubtractionStep
+import com.happypuppy.mathx_ray.ui.theme.Emerald300
+import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
+import com.happypuppy.mathx_ray.ui.theme.Red500
+
+@Composable
+fun LessonPanel(
+    step: SubtractionStep,
+    stepIndex: Int,
+    totalSteps: Int,
+    onAdvance: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LessonPanelImpl(
+        title = step.title,
+        text = step.text,
+        action = step.action,
+        isFinish = step.stage == Stage.Finish,
+        showWarning = step.stage == Stage.UngroupOnes,
+        warningText = "MORE ON THE FLOOR? GO NEXT DOOR!",
+        stepIndex = stepIndex,
+        totalSteps = totalSteps,
+        onAdvance = onAdvance,
+        modifier = modifier,
+    )
+}
+
+@Composable
+fun LessonPanel(
+    step: AdditionStep,
+    stepIndex: Int,
+    totalSteps: Int,
+    onAdvance: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LessonPanelImpl(
+        title = step.title,
+        text = step.text,
+        action = step.action,
+        isFinish = step.stage == AdditionStage.Finish,
+        showWarning = false,
+        warningText = "",
+        stepIndex = stepIndex,
+        totalSteps = totalSteps,
+        onAdvance = onAdvance,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun LessonPanelImpl(
+    title: String,
+    text: String,
+    action: String,
+    isFinish: Boolean,
+    showWarning: Boolean,
+    warningText: String,
+    stepIndex: Int,
+    totalSteps: Int,
+    onAdvance: () -> Unit,
+    modifier: Modifier,
+) {
+    val isLast = stepIndex == totalSteps - 1
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f, fill = false),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Icon(
+                        if (isFinish) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = null,
+                        tint = if (isFinish) Emerald300 else MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        maxLines = 1,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        "${stepIndex + 1}/$totalSteps",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (showWarning) {
+                    val t = rememberInfiniteTransition(label = "bounce")
+                    val y by t.animateFloat(
+                        initialValue = 0f,
+                        targetValue = -4f,
+                        animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
+                        label = "bounceY",
+                    )
+                    Row(
+                        modifier = Modifier.padding(bottom = 4.dp).graphicsLayer { translationY = y },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Rounded.Warning, null, tint = Red500, modifier = Modifier.size(16.dp))
+                        Text(
+                            warningText,
+                            color = Red500,
+                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Black),
+                        )
+                    }
+                }
+                Text(
+                    "\"$text\"",
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontStyle = FontStyle.Italic),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 3,
+                )
+            }
+            Box(
+                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Button(
+                    onClick = onAdvance,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Text(
+                        action,
+                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                    Icon(
+                        if (isLast) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.ArrowForward,
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, widthDp = 600)
+@Composable
+private fun LessonPanelPreview() {
+    MathXRayTheme(dynamicColor = false) {
+        LessonPanel(
+            step = SubtractionStep(
+                title = "2. Ones: More on the Floor!",
+                text = "3 is smaller than 6. We need to go 'next door' to the Tens and ungroup one stick.",
+                action = "Ungroup Tens",
+                stage = Stage.UngroupOnes,
+            ),
+            stepIndex = 1,
+            totalSteps = 5,
+            onAdvance = {},
+            modifier = Modifier.padding(16.dp),
+        )
+    }
+}

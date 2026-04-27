@@ -1,0 +1,350 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  RefreshCw, 
+  ArrowRight, 
+  AlertCircle, 
+  CheckCircle2, 
+  HelpCircle, 
+  Settings2, 
+  Dices,
+  Info
+} from 'lucide-react';
+
+const App = () => {
+  const [topInput, setTopInput] = useState(423);
+  const [bottomInput, setBottomInput] = useState(156);
+  const [step, setStep] = useState(0);
+  const [activeSteps, setActiveSteps] = useState([]);
+
+  // Generate a random 3-digit subtraction problem
+  const handleRandomize = () => {
+    const top = Math.floor(Math.random() * 800) + 100; // 100-899
+    const bottom = Math.floor(Math.random() * (top - 10)) + 10; // Ensure positive result
+    setTopInput(top);
+    setBottomInput(bottom);
+    setStep(0);
+  };
+
+  const generateSteps = (top, bottom) => {
+    const tH = Math.floor(top / 100);
+    const tT = Math.floor((top % 100) / 10);
+    const tO = top % 10;
+
+    const bH = Math.floor(bottom / 100);
+    const bT = Math.floor((bottom % 100) / 10);
+    const bO = bottom % 10;
+
+    const newSteps = [
+      {
+        title: `1. Start: ${top} - ${bottom}`,
+        text: `We draw the top number: ${tH} Hundreds, ${tT} Tens, and ${tO} Ones. We always start on the right with the Ones!`,
+        action: "Check the Ones",
+        stage: 'start'
+      }
+    ];
+
+    let currentT = tT;
+
+    // ONES LOGIC
+    if (tO < bO) {
+      newSteps.push({
+        title: "2. Ones: More on the Floor!",
+        text: `${tO} is smaller than ${bO}. We need to go 'next door' to the Tens and ungroup one stick.`,
+        action: "Ungroup Tens",
+        stage: 'ungroup_ones'
+      });
+      newSteps.push({
+        title: "3. Trade Tens for Ones",
+        text: `Cross out 1 Ten and add 10 dots to the Ones. Now you have ${tO + 10} dots. ${tO + 10} - ${bO} = ${tO + 10 - bO}.`,
+        action: "Check the Tens",
+        stage: 'subtract_ones'
+      });
+      currentT -= 1;
+    } else {
+      newSteps.push({
+        title: "2. Ones: Plenty of Pieces",
+        text: `We have ${tO} ones and only need to take away ${bO}. ${tO} - ${bO} = ${tO - bO}. No ungrouping needed!`,
+        action: "Check the Tens",
+        stage: 'subtract_ones'
+      });
+    }
+
+    // TENS LOGIC
+    if (currentT < bT) {
+      newSteps.push({
+        title: "4. Tens: More on the Floor?",
+        text: `${currentT} tens is not enough to take away ${bT}. Go to the Hundreds!`,
+        action: "Ungroup Hundreds",
+        stage: 'ungroup_tens'
+      });
+      newSteps.push({
+        title: "5. Trade Hundreds for Tens",
+        text: `Cross out 1 Hundred and add 10 sticks to the Tens place. Now you have ${currentT + 10} tens. ${currentT + 10} - ${bT} = ${currentT + 10 - bT}.`,
+        action: "Finish Subtraction",
+        stage: 'finish'
+      });
+    } else {
+      newSteps.push({
+        title: "4. Tens: Plenty of Pieces",
+        text: `We have enough tens to subtract ${bT}. ${currentT} - ${bT} = ${currentT - bT}.`,
+        action: "Finish Subtraction",
+        stage: 'finish'
+      });
+    }
+
+    return newSteps;
+  };
+
+  useEffect(() => {
+    setActiveSteps(generateSteps(topInput, bottomInput));
+    setStep(0);
+  }, [topInput, bottomInput]);
+
+  const nextStep = () => {
+    setStep((prev) => (prev < activeSteps.length - 1 ? prev + 1 : 0));
+  };
+
+  const tH = Math.floor(topInput / 100);
+  const tT = Math.floor((topInput % 100) / 10);
+  const tO = topInput % 10;
+  const bH = Math.floor(bottomInput / 100);
+  const bT = Math.floor((bottomInput % 100) / 10);
+  const bO = bottomInput % 10;
+
+  const currentStage = activeSteps[step]?.stage || 'start';
+  const needsUngroupOnes = tO < bO;
+  const ungroupedOnes = needsUngroupOnes && (currentStage !== 'start' && currentStage !== 'ungroup_ones');
+  
+  const currentT = needsUngroupOnes ? tT - 1 : tT;
+  const needsUngroupTens = currentT < bT;
+  const ungroupedTens = needsUngroupTens && (currentStage === 'finish');
+
+  const showResult = currentStage === 'finish';
+  const finalOnes = needsUngroupOnes ? (tO + 10 - bO) : (tO - bO);
+  const finalTens = needsUngroupTens ? (currentT + 10 - bT) : (currentT - bT);
+  const finalHundreds = needsUngroupTens ? (tH - 1 - bH) : (tH - bH);
+
+  const Strikethrough = ({ children }) => (
+    <span className="relative inline-block leading-none">
+      {children}
+      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+        <div className="w-[130%] h-[4px] bg-red-500 -rotate-45 opacity-90 rounded-full" />
+      </div>
+    </span>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-800">
+      <div className="max-w-6xl mx-auto">
+        
+        {/* App Header */}
+        <div className="flex flex-col md:flex-row items-center justify-between mb-8 gap-4">
+          <div className="flex items-center gap-4">
+            <div className="bg-indigo-600 p-3 rounded-2xl shadow-lg">
+              <RefreshCw className="text-white animate-spin-slow" size={32} />
+            </div>
+            <div>
+              <h1 className="text-3xl font-black text-slate-900 tracking-tight">Math X-Ray App</h1>
+              <p className="text-slate-500 font-medium">Subtract with Proof Drawings</p>
+            </div>
+          </div>
+          
+          <div className="flex gap-2">
+            <button 
+              onClick={handleRandomize}
+              className="flex items-center gap-2 bg-white border-2 border-slate-200 hover:border-indigo-500 hover:text-indigo-600 px-6 py-3 rounded-2xl font-bold transition-all shadow-sm active:scale-95"
+            >
+              <Dices size={20} />
+              Random Problem
+            </button>
+          </div>
+        </div>
+
+        {/* Input Controls */}
+        <div className="bg-white rounded-3xl shadow-sm p-6 mb-8 border border-slate-200 flex flex-wrap gap-6 items-center justify-center">
+          <div className="flex items-center gap-3">
+            <Settings2 className="text-indigo-500" size={20} />
+            <span className="font-bold text-slate-500 uppercase tracking-wider text-xs">Custom Numbers</span>
+          </div>
+          <div className="flex items-center gap-4">
+            <input 
+              type="number" 
+              value={topInput} 
+              onChange={(e) => setTopInput(Math.min(999, Math.max(1, parseInt(e.target.value) || 0)))}
+              className="w-24 p-2 border-2 border-indigo-50 rounded-xl font-mono font-bold text-2xl text-center focus:border-indigo-500 outline-none"
+            />
+            <span className="text-2xl font-bold text-slate-300">-</span>
+            <input 
+              type="number" 
+              value={bottomInput} 
+              onChange={(e) => setBottomInput(Math.min(topInput, Math.max(0, parseInt(e.target.value) || 0)))}
+              className="w-24 p-2 border-2 border-indigo-50 rounded-xl font-mono font-bold text-2xl text-center focus:border-indigo-500 outline-none"
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+          
+          {/* MATH SIDE */}
+          <div className="bg-white rounded-[2rem] shadow-xl p-8 border-4 border-indigo-100 flex flex-col items-center justify-center min-h-[480px] relative overflow-hidden">
+            <div className="absolute top-4 left-4 flex items-center gap-2 text-slate-400 font-bold text-[10px] uppercase tracking-widest">
+              <Info size={12} />
+              Numerical View
+            </div>
+            
+            <div className="relative font-mono font-bold leading-none">
+              {/* Regrouping Labels */}
+              <div className="flex justify-end h-10 text-3xl text-red-500 pr-1">
+                <div className="w-20 text-center">{ungroupedTens ? tH - 1 : ''}</div>
+                <div className="w-20 text-center">{ungroupedTens ? currentT + 10 : ''}</div>
+                <div className="w-20 text-center"></div>
+              </div>
+
+              <div className="flex justify-end h-10 mb-2 text-3xl text-red-500 pr-1">
+                <div className="w-20 text-center"></div>
+                <div className="w-20 text-center">
+                  {ungroupedOnes ? (needsUngroupTens && currentStage === 'finish' ? <Strikethrough>{tT - 1}</Strikethrough> : tT - 1) : ''}
+                </div>
+                <div className="w-20 text-center">{ungroupedOnes ? tO + 10 : ''}</div>
+              </div>
+
+              {/* Main Equation */}
+              <div className="text-7xl flex flex-col items-end">
+                <div className="flex justify-end h-24 items-center">
+                  <div className="w-20 text-center">{ungroupedTens ? <Strikethrough>{tH}</Strikethrough> : tH}</div>
+                  <div className="w-20 text-center">{ungroupedOnes ? <Strikethrough>{tT}</Strikethrough> : tT}</div>
+                  <div className="w-20 text-center">{ungroupedOnes ? <Strikethrough>{tO}</Strikethrough> : tO}</div>
+                </div>
+
+                <div className="flex justify-end border-b-[10px] border-slate-800 pb-4 relative h-24 items-center text-slate-400">
+                  <span className="absolute left-[-2.5rem] top-1/2 -translate-y-1/2">-</span>
+                  <div className="w-20 text-center">{bH}</div>
+                  <div className="w-20 text-center">{bT}</div>
+                  <div className="w-20 text-center">{bO}</div>
+                </div>
+
+                <div className="flex justify-end pt-4 text-indigo-600 h-24 items-center">
+                  <div className="w-20 text-center">{showResult ? (finalHundreds > 0 || tH - bH > 0 ? finalHundreds : '') : '?'}</div>
+                  <div className="w-20 text-center">{showResult || currentStage === 'ungroup_tens' ? (currentStage === 'finish' ? finalTens : '?') : '?'}</div>
+                  <div className="w-20 text-center">{currentStage !== 'start' && currentStage !== 'ungroup_ones' ? finalOnes : '?'}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* DRAWING SIDE */}
+          <div className="bg-white rounded-[2rem] shadow-xl p-8 border-4 border-indigo-100 flex flex-col items-center min-h-[480px] relative overflow-hidden">
+            <div className="absolute top-4 left-4 flex items-center gap-2 text-slate-400 font-bold text-[10px] uppercase tracking-widest">
+              <Info size={12} />
+              X-Ray Proof Drawing
+            </div>
+            
+            <div className="w-full h-full grid grid-cols-3 gap-4 bg-slate-50 rounded-2xl p-6 border border-slate-200 mt-4">
+              {/* Hundreds */}
+              <div className="flex flex-col items-center border-r-2 border-slate-200">
+                <span className="text-[10px] font-bold text-slate-400 mb-4 uppercase tracking-tighter">Hundreds</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {[...Array(tH)].map((_, i) => {
+                    const isTraded = needsUngroupTens && i === tH - 1 && currentStage === 'finish';
+                    const isSubtracted = showResult && i < bH;
+                    return (
+                      <div key={i} className={`w-10 h-10 bg-blue-400 rounded-sm border-2 border-blue-600 relative 
+                        ${isTraded ? 'opacity-20' : ''}
+                        ${isSubtracted ? 'after:content-["X"] after:absolute after:inset-0 after:flex after:items-center after:justify-center after:text-red-600 after:text-2xl after:font-bold' : ''}`}>
+                        {isTraded && <div className="absolute inset-0 flex items-center justify-center"><div className="w-full h-1 bg-red-500 -rotate-45" /></div>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Tens */}
+              <div className="flex flex-col items-center border-r-2 border-slate-200">
+                <span className="text-[10px] font-bold text-slate-400 mb-4 uppercase tracking-tighter">Tens</span>
+                <div className="flex flex-wrap gap-2 justify-center">
+                  {[...Array(tT)].map((_, i) => {
+                    const isTraded = needsUngroupOnes && i === 0 && ungroupedOnes;
+                    const isSubtracted = showResult && !isTraded && i <= bT && !needsUngroupTens;
+                    return (
+                      <div key={i} className={`w-2 h-20 bg-emerald-500 rounded-full border border-emerald-700 relative ${isTraded ? 'opacity-20' : ''}`}>
+                        {isTraded && <div className="absolute top-1/2 left-[-5px] w-4 h-1 bg-red-500 rotate-45" />}
+                        {isSubtracted && <div className="absolute top-1/2 left-[-5px] w-4 h-1 bg-red-600 rotate-45" />}
+                      </div>
+                    );
+                  })}
+                  {ungroupedTens && [...Array(10)].map((_, i) => (
+                    <div key={i+100} className={`w-2 h-16 bg-emerald-300 rounded-full border border-emerald-500 animate-in slide-in-from-left duration-300 relative ${i < bT ? 'opacity-30' : ''}`}>
+                       {i < bT && <div className="absolute top-1/2 left-[-5px] w-4 h-1 bg-red-600 rotate-45" />}
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Ones */}
+              <div className="flex flex-col items-center">
+                <span className="text-[10px] font-bold text-slate-400 mb-4 uppercase tracking-tighter">Ones</span>
+                <div className="grid grid-cols-5 gap-2">
+                  {[...Array(tO)].map((_, i) => {
+                    const isSubtracted = (currentStage !== 'start' && currentStage !== 'ungroup_ones') && i < bO;
+                    return (
+                      <div key={i} className={`w-4 h-4 bg-orange-500 rounded-full border border-orange-700 relative ${isSubtracted ? 'opacity-30' : ''}`}>
+                        {isSubtracted && <div className="absolute inset-0 flex items-center justify-center"><div className="w-full h-0.5 bg-red-600 rotate-45" /></div>}
+                      </div>
+                    );
+                  })}
+                  {ungroupedOnes && [...Array(10)].map((_, i) => {
+                    const isSubtracted = i < (bO - tO);
+                    return (
+                      <div key={i+200} className={`w-4 h-4 bg-orange-300 rounded-full border border-orange-500 animate-in zoom-in duration-300 relative ${isSubtracted ? 'opacity-30' : ''}`}>
+                        {isSubtracted && <div className="absolute inset-0 flex items-center justify-center"><div className="w-full h-0.5 bg-red-600 rotate-45" /></div>}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Lesson/Control Panel */}
+        <div className="bg-white rounded-[2rem] shadow-2xl overflow-hidden border-2 border-slate-200">
+          <div className="bg-indigo-600 p-5 text-white flex justify-between items-center">
+            <h2 className="font-bold text-2xl flex items-center gap-3">
+              {currentStage === 'finish' ? <CheckCircle2 className="text-emerald-400" /> : <HelpCircle />}
+              {activeSteps[step]?.title}
+            </h2>
+            <div className="flex items-center gap-2">
+               <span className="bg-indigo-500 px-4 py-1 rounded-full text-xs font-mono font-bold tracking-widest uppercase">
+                Step {step + 1} of {activeSteps.length}
+              </span>
+            </div>
+          </div>
+          
+          <div className="p-10 text-center min-h-[160px] flex flex-col justify-center bg-gradient-to-b from-white to-indigo-50/30">
+             {needsUngroupOnes && currentStage === 'ungroup_ones' && (
+                <div className="flex items-center justify-center gap-2 text-red-600 font-black mb-6 animate-bounce text-2xl">
+                  <AlertCircle size={32} />
+                  <span>MORE ON THE FLOOR? GO NEXT DOOR!</span>
+                </div>
+              )}
+            <p className="text-2xl text-slate-700 leading-relaxed max-w-3xl mx-auto font-medium italic">
+              "{activeSteps[step]?.text}"
+            </p>
+          </div>
+
+          <div className="bg-slate-50 p-8 flex flex-col md:flex-row gap-4 justify-center border-t border-slate-100">
+            <button 
+              onClick={nextStep}
+              className="group flex items-center justify-center gap-4 bg-indigo-600 hover:bg-indigo-700 text-white px-12 py-5 rounded-3xl font-black text-2xl transition-all shadow-xl active:scale-95"
+            >
+              {step === activeSteps.length - 1 ? <RefreshCw size={28} /> : <ArrowRight size={28} className="group-hover:translate-x-2 transition-transform" />}
+              {activeSteps[step]?.action}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
