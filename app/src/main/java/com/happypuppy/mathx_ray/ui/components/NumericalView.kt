@@ -34,9 +34,18 @@ import com.happypuppy.mathx_ray.ui.theme.BigDigit
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import com.happypuppy.mathx_ray.ui.theme.Red500
 import com.happypuppy.mathx_ray.ui.theme.SmallLabel
-import com.happypuppy.mathx_ray.ui.theme.Slate800
 
-internal const val UNKNOWN_DIGIT = "?"
+@Composable
+internal fun EmptyDigitSlot() {
+    Box(
+        modifier = Modifier
+            .size(width = 28.dp, height = 4.dp)
+            .background(
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
+                shape = RoundedCornerShape(2.dp),
+            ),
+    )
+}
 
 @Composable
 fun NumericalView(
@@ -119,24 +128,31 @@ fun NumericalView(
                         .padding(start = 22.dp)
                         .width(slot * 3)
                         .height(4.dp)
-                        .background(Slate800, RoundedCornerShape(2.dp)),
+                        .background(onBg, RoundedCornerShape(2.dp)),
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.padding(top = 4.dp, start = 22.dp)) {
                     val result = topInput - bottomInput
-                    val hText = when {
-                        result < 100 -> ""
-                        state.showResult -> state.finalHundreds.toString()
-                        else -> UNKNOWN_DIGIT
+                    Slot(slot, 52.dp) {
+                        when {
+                            result < 100 -> {}
+                            state.showResult -> Text(state.finalHundreds.toString(), style = BigDigit, color = primary)
+                            else -> EmptyDigitSlot()
+                        }
                     }
-                    val tText = when {
-                        result < 10 -> ""
-                        state.showResult -> state.finalTens.toString()
-                        else -> UNKNOWN_DIGIT
+                    Slot(slot, 52.dp) {
+                        when {
+                            result < 10 -> {}
+                            state.showResult -> Text(state.finalTens.toString(), style = BigDigit, color = primary)
+                            else -> EmptyDigitSlot()
+                        }
                     }
-                    val oText = if (stage != Stage.Start && stage != Stage.UngroupOnes) state.finalOnes.toString() else UNKNOWN_DIGIT
-                    Slot(slot, 52.dp) { if (hText.isNotEmpty()) Text(hText, style = BigDigit, color = primary) }
-                    Slot(slot, 52.dp) { if (tText.isNotEmpty()) Text(tText, style = BigDigit, color = primary) }
-                    Slot(slot, 52.dp) { Text(oText, style = BigDigit, color = primary) }
+                    Slot(slot, 52.dp) {
+                        if (stage != Stage.Start && stage != Stage.UngroupOnes) {
+                            Text(state.finalOnes.toString(), style = BigDigit, color = primary)
+                        } else {
+                            EmptyDigitSlot()
+                        }
+                    }
                 }
             }
         }

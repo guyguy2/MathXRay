@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.AdditionDisplayState
 import com.happypuppy.mathx_ray.domain.AdditionStage
+import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.additionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.Blue400
 import com.happypuppy.mathx_ray.ui.theme.Blue600
@@ -57,6 +58,7 @@ import com.happypuppy.mathx_ray.ui.theme.Slate400
 @Composable
 fun DrawingViewAdd(
     state: AdditionDisplayState,
+    digitRange: DigitRange,
     modifier: Modifier = Modifier,
 ) {
     val a = state.top
@@ -64,6 +66,10 @@ fun DrawingViewAdd(
     val carriedToTens = state.carriedToTens
     val carriedToHundreds = state.carriedToHundreds
     val carriedToThousands = state.carriedToThousands
+    val showHundreds = digitRange == DigitRange.Three ||
+        carriedToHundreds > 0 || a.hundreds + b.hundreds > 0
+    val showTens = digitRange != DigitRange.One ||
+        carriedToTens > 0 || a.tens + b.tens > 0
 
     Card(
         modifier = modifier,
@@ -92,11 +98,15 @@ fun DrawingViewAdd(
                             ThousandsCol(carriedToThousands)
                         }
                     }
-                    PlaceColumn(stringResource(R.string.label_place_hundreds), divider = true) {
-                        HundredsCol(a.hundreds, b.hundreds, carriedToHundreds)
+                    if (showHundreds) {
+                        PlaceColumn(stringResource(R.string.label_place_hundreds), divider = true) {
+                            HundredsCol(a.hundreds, b.hundreds, carriedToHundreds)
+                        }
                     }
-                    PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
-                        TensCol(a.tens, b.tens, carriedToTens)
+                    if (showTens) {
+                        PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
+                            TensCol(a.tens, b.tens, carriedToTens)
+                        }
                     }
                     PlaceColumn(stringResource(R.string.label_place_ones), divider = false) {
                         OnesCol(a.ones, b.ones)
@@ -252,6 +262,6 @@ private fun HundredBlockAdd(faded: Boolean, carried: Boolean = false) {
 private fun DrawingViewAddPreview() {
     MathXRayTheme(dynamicColor = false) {
         val state = additionDisplayState(256, 378, AdditionStage.Finish)
-        DrawingViewAdd(state, modifier = Modifier.padding(16.dp))
+        DrawingViewAdd(state, DigitRange.Three, modifier = Modifier.padding(16.dp))
     }
 }

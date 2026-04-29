@@ -42,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
@@ -64,10 +65,13 @@ import com.happypuppy.mathx_ray.ui.theme.Slate400
 fun DrawingView(
     state: SubtractionDisplayState,
     stage: Stage,
+    digitRange: DigitRange,
     modifier: Modifier = Modifier,
 ) {
     val t = state.top
     val b = state.bottom
+    val showHundreds = digitRange == DigitRange.Three
+    val showTens = digitRange != DigitRange.One
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(28.dp),
@@ -90,11 +94,15 @@ fun DrawingView(
                     .padding(8.dp),
             ) {
                 Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    PlaceColumn(stringResource(R.string.label_place_hundreds), divider = true) {
-                        HundredsGrid(t.hundreds, b.hundreds, state.ungroupedTens, state.showResult)
+                    if (showHundreds) {
+                        PlaceColumn(stringResource(R.string.label_place_hundreds), divider = true) {
+                            HundredsGrid(t.hundreds, b.hundreds, state.ungroupedTens, state.showResult)
+                        }
                     }
-                    PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
-                        TensRow(t.tens, b.tens, state.ungroupedOnes, state.ungroupedTens, state.showResult, state.needsUngroupTens)
+                    if (showTens) {
+                        PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
+                            TensRow(t.tens, b.tens, state.ungroupedOnes, state.ungroupedTens, state.showResult, state.needsUngroupTens)
+                        }
                     }
                     PlaceColumn(stringResource(R.string.label_place_ones), divider = false) {
                         OnesGrid(t.ones, b.ones, state.ungroupedOnes, stage)
@@ -268,6 +276,6 @@ private fun StrikeBar(color: Color) {
 private fun DrawingViewPreview() {
     MathXRayTheme(dynamicColor = false) {
         val state = subtractionDisplayState(423, 156, Stage.Finish)
-        DrawingView(state, Stage.Finish, modifier = Modifier.padding(16.dp))
+        DrawingView(state, Stage.Finish, DigitRange.Three, modifier = Modifier.padding(16.dp))
     }
 }

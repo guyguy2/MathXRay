@@ -29,7 +29,7 @@ fun AdditionScreen(
     onTopChange: (Int) -> Unit,
     onBottomChange: (Int) -> Unit,
 ) {
-    val steps = remember(topInput, bottomInput) { generateAdditionSteps(topInput, bottomInput) }
+    val steps = remember(topInput, bottomInput, digitRange) { generateAdditionSteps(topInput, bottomInput, digitRange) }
     val safeStep = step.coerceIn(0, steps.lastIndex)
     val currentStep = steps[safeStep]
     val displayState = remember(topInput, bottomInput, currentStep.stage) {
@@ -58,7 +58,7 @@ fun AdditionScreen(
             )
         },
         numericalView = { mod -> NumericalViewAdd(displayState, topInput, bottomInput, modifier = mod) },
-        drawingView = { mod -> DrawingViewAdd(displayState, modifier = mod) },
+        drawingView = { mod -> DrawingViewAdd(displayState, digitRange, modifier = mod) },
         bottomBar = {
             LessonPanel(
                 step = currentStep,

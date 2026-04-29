@@ -27,7 +27,7 @@ fun SubtractionScreen(
     onTopChange: (Int) -> Unit,
     onBottomChange: (Int) -> Unit,
 ) {
-    val steps = remember(topInput, bottomInput) { generateSteps(topInput, bottomInput) }
+    val steps = remember(topInput, bottomInput, digitRange) { generateSteps(topInput, bottomInput, digitRange) }
     val safeStep = step.coerceIn(0, steps.lastIndex)
     val currentStep = steps[safeStep]
     val displayState = remember(topInput, bottomInput, currentStep.stage) {
@@ -55,7 +55,7 @@ fun SubtractionScreen(
             )
         },
         numericalView = { mod -> NumericalView(displayState, currentStep.stage, topInput, bottomInput, modifier = mod) },
-        drawingView = { mod -> DrawingView(displayState, currentStep.stage, modifier = mod) },
+        drawingView = { mod -> DrawingView(displayState, currentStep.stage, digitRange, modifier = mod) },
         bottomBar = {
             LessonPanel(
                 step = currentStep,

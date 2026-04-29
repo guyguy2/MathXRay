@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,16 +36,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.data.AppSettings
 import com.happypuppy.mathx_ray.data.SettingsRepository
 import com.happypuppy.mathx_ray.domain.ThemeMode
+import com.happypuppy.mathx_ray.domain.randomAdditionProblem
+import com.happypuppy.mathx_ray.domain.randomSubtractionProblem
 import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
 import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import kotlinx.coroutines.launch
-import kotlin.random.Random
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,27 +104,17 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass) {
 
     val onRandomize = remember(selectedTab, digitRange) {
         {
-            val max = digitRange.max
-            val min = digitRange.min
             when (selectedTab) {
                 0 -> {
-                    val t = Random.nextInt(min, max + 1)
-                    val b = Random.nextInt(0, t)
+                    val (t, b) = randomSubtractionProblem(digitRange)
                     subTopInput = t
                     subBottomInput = b
                     subStep = 0
                 }
                 1 -> {
-                    val primary = Random.nextInt(min, max + 1)
-                    val secondaryMin = (min / 10).coerceAtLeast(1)
-                    val secondary = Random.nextInt(secondaryMin, max + 1)
-                    if (Random.nextBoolean()) {
-                        addTopInput = primary
-                        addBottomInput = secondary
-                    } else {
-                        addTopInput = secondary
-                        addBottomInput = primary
-                    }
+                    val (t, b) = randomAdditionProblem(digitRange)
+                    addTopInput = t
+                    addBottomInput = b
                     addStep = 0
                 }
                 else -> {}
@@ -136,19 +129,11 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass) {
             topBar = {
                 TopAppBar(
                     title = {
-                        Column {
-                            Text(
-                                text = stringResource(R.string.app_title),
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                            )
-                            Text(
-                                text = tabName,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                            )
-                        }
+                        Text(
+                            text = "${stringResource(R.string.app_title)} · $tabName",
+                            style = MaterialTheme.typography.titleMedium,
+                            maxLines = 1,
+                        )
                     },
                     actions = {
                         if (selectedTab == 0 || selectedTab == 1) {
@@ -163,25 +148,31 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass) {
                 )
             },
             bottomBar = {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = selectedTab == 0,
-                        onClick = { selectedTab = 0 },
-                        icon = { Icon(Icons.Rounded.Remove, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_subtract_label)) },
+                Column {
+                    HorizontalDivider(
+                        thickness = 1.dp,
+                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                     )
-                    NavigationBarItem(
-                        selected = selectedTab == 1,
-                        onClick = { selectedTab = 1 },
-                        icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_add_label)) },
-                    )
-                    NavigationBarItem(
-                        selected = selectedTab == 2,
-                        onClick = { selectedTab = 2 },
-                        icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                        label = { Text(stringResource(R.string.tab_settings)) },
-                    )
+                    NavigationBar {
+                        NavigationBarItem(
+                            selected = selectedTab == 0,
+                            onClick = { selectedTab = 0 },
+                            icon = { Icon(Icons.Rounded.Remove, contentDescription = null) },
+                            label = { Text(stringResource(R.string.tab_subtract_label)) },
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == 1,
+                            onClick = { selectedTab = 1 },
+                            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                            label = { Text(stringResource(R.string.tab_add_label)) },
+                        )
+                        NavigationBarItem(
+                            selected = selectedTab == 2,
+                            onClick = { selectedTab = 2 },
+                            icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
+                            label = { Text(stringResource(R.string.tab_settings)) },
+                        )
+                    }
                 }
             },
         ) { outerPad ->

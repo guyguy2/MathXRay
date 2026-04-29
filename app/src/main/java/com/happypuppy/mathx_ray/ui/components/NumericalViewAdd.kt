@@ -34,7 +34,6 @@ import com.happypuppy.mathx_ray.ui.theme.BigDigit
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import com.happypuppy.mathx_ray.ui.theme.Red500
 import com.happypuppy.mathx_ray.ui.theme.SmallLabel
-import com.happypuppy.mathx_ray.ui.theme.Slate800
 
 @Composable
 fun NumericalViewAdd(
@@ -96,29 +95,34 @@ fun NumericalViewAdd(
                         .padding(start = 22.dp)
                         .width(slot * 4)
                         .height(4.dp)
-                        .background(Slate800, RoundedCornerShape(2.dp)),
+                        .background(onBg, RoundedCornerShape(2.dp)),
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.padding(top = 4.dp, start = 22.dp)) {
-                    val thText = when {
-                        result < 1000 -> ""
-                        state.hundredsAdded -> state.finalThousands.toString()
-                        else -> UNKNOWN_DIGIT
+                    Slot(slot, 52.dp) {
+                        when {
+                            result < 1000 -> {}
+                            state.hundredsAdded -> Text(state.finalThousands.toString(), style = BigDigit, color = primary)
+                            else -> EmptyDigitSlot()
+                        }
                     }
-                    val hText = when {
-                        result < 100 -> ""
-                        state.hundredsAdded -> state.finalHundreds.toString()
-                        else -> UNKNOWN_DIGIT
+                    Slot(slot, 52.dp) {
+                        when {
+                            result < 100 -> {}
+                            state.hundredsAdded -> Text(state.finalHundreds.toString(), style = BigDigit, color = primary)
+                            else -> EmptyDigitSlot()
+                        }
                     }
-                    val tText = when {
-                        result < 10 -> ""
-                        state.tensAdded -> state.finalTens.toString()
-                        else -> UNKNOWN_DIGIT
+                    Slot(slot, 52.dp) {
+                        when {
+                            result < 10 -> {}
+                            state.tensAdded -> Text(state.finalTens.toString(), style = BigDigit, color = primary)
+                            else -> EmptyDigitSlot()
+                        }
                     }
-                    val oText = if (state.onesAdded) state.finalOnes.toString() else UNKNOWN_DIGIT
-                    Slot(slot, 52.dp) { if (thText.isNotEmpty()) Text(thText, style = BigDigit, color = primary) }
-                    Slot(slot, 52.dp) { if (hText.isNotEmpty()) Text(hText, style = BigDigit, color = primary) }
-                    Slot(slot, 52.dp) { if (tText.isNotEmpty()) Text(tText, style = BigDigit, color = primary) }
-                    Slot(slot, 52.dp) { Text(oText, style = BigDigit, color = primary) }
+                    Slot(slot, 52.dp) {
+                        if (state.onesAdded) Text(state.finalOnes.toString(), style = BigDigit, color = primary)
+                        else EmptyDigitSlot()
+                    }
                 }
             }
         }

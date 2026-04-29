@@ -22,6 +22,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -51,7 +54,11 @@ import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.AdditionStage
 import com.happypuppy.mathx_ray.domain.AdditionStep
 import com.happypuppy.mathx_ray.domain.Stage
+import com.happypuppy.mathx_ray.domain.StepKind
 import com.happypuppy.mathx_ray.domain.SubtractionStep
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material.icons.rounded.Done
 import com.happypuppy.mathx_ray.ui.theme.Emerald300
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import com.happypuppy.mathx_ray.ui.theme.Red500
@@ -68,7 +75,7 @@ fun LessonPanel(
         title = step.title,
         text = step.text,
         action = step.action,
-        isFinish = step.stage == Stage.Finish,
+        kind = step.kind,
         showWarning = step.stage == Stage.UngroupOnes,
         warningText = stringResource(R.string.lesson_warn_more_on_floor),
         stepIndex = stepIndex,
@@ -90,7 +97,7 @@ fun LessonPanel(
         title = step.title,
         text = step.text,
         action = step.action,
-        isFinish = step.stage == AdditionStage.Finish,
+        kind = step.kind,
         showWarning = false,
         warningText = "",
         stepIndex = stepIndex,
@@ -105,7 +112,7 @@ private fun LessonPanelImpl(
     title: String,
     text: String,
     action: String,
-    isFinish: Boolean,
+    kind: StepKind,
     showWarning: Boolean,
     warningText: String,
     stepIndex: Int,
@@ -113,7 +120,28 @@ private fun LessonPanelImpl(
     onAdvance: () -> Unit,
     modifier: Modifier,
 ) {
+    val isFinish = kind == StepKind.Finish
     val isLast = stepIndex == totalSteps - 1
+    val haptics = LocalHapticFeedback.current
+    val onAdvanceWithHaptic = {
+        haptics.performHapticFeedback(
+            if (isLast) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+        )
+        onAdvance()
+    }
+    val buttonContainer: Color = when (kind) {
+        StepKind.Regroup -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
+    }
+    val buttonContent: Color = when (kind) {
+        StepKind.Regroup -> MaterialTheme.colorScheme.onTertiary
+        else -> MaterialTheme.colorScheme.onPrimary
+    }
+    val advanceIcon: ImageVector = when (kind) {
+        StepKind.Regroup -> Icons.Rounded.SwapHoriz
+        StepKind.Finish -> if (isLast) Icons.Rounded.Refresh else Icons.Rounded.Done
+        else -> if (isLast) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.ArrowForward
+    }
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -150,13 +178,13 @@ private fun LessonPanelImpl(
                 val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
                 Box(
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f), RoundedCornerShape(999.dp))
+                        .padding(horizontal = 10.dp, vertical = 3.dp)
                         .semantics { contentDescription = progressDescription },
                 ) {
                     Text(
                         "${stepIndex + 1}/$totalSteps",
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 }
@@ -206,21 +234,24 @@ private fun LessonPanelImpl(
                 contentAlignment = Alignment.Center,
             ) {
                 Button(
-                    onClick = onAdvance,
+                    onClick = onAdvanceWithHaptic,
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = buttonContainer,
+                        contentColor = buttonContent,
+                    ),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(
                         action,
                         style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        color = buttonContent,
                     )
                     Icon(
-                        if (isLast) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.ArrowForward,
+                        advanceIcon,
                         contentDescription = null,
                         modifier = Modifier.padding(start = 6.dp).size(16.dp),
-                        tint = MaterialTheme.colorScheme.onPrimary,
+                        tint = buttonContent,
                     )
                 }
             }
@@ -238,6 +269,7 @@ private fun LessonPanelPreview() {
                 text = "3 is smaller than 6. We need to go 'next door' to the Tens and ungroup one stick.",
                 action = "Ungroup Tens",
                 stage = Stage.UngroupOnes,
+                kind = StepKind.Regroup,
             ),
             stepIndex = 1,
             totalSteps = 5,
