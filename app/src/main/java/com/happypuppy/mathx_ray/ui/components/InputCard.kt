@@ -1,19 +1,33 @@
 package com.happypuppy.mathx_ray.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,15 +67,19 @@ fun InputCard(
         ) {
             NumField(
                 value = top,
-                onChange = { onTopChange(it.coerceIn(topMin, topMax)) },
+                onChange = onTopChange,
                 label = stringResource(R.string.input_label_top),
+                min = topMin,
+                max = topMax,
                 modifier = Modifier.weight(1f),
             )
             Text(separator, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             NumField(
                 value = bottom,
-                onChange = { onBottomChange(it.coerceIn(bottomMin, bottomMax)) },
+                onChange = onBottomChange,
                 label = stringResource(R.string.input_label_bottom),
+                min = bottomMin,
+                max = bottomMax,
                 modifier = Modifier.weight(1f),
             )
         }
@@ -69,12 +87,33 @@ fun InputCard(
 }
 
 @Composable
-private fun NumField(value: Int, onChange: (Int) -> Unit, label: String, modifier: Modifier = Modifier) {
+private fun NumField(
+    value: Int,
+    onChange: (Int) -> Unit,
+    label: String,
+    min: Int,
+    max: Int,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalHapticFeedback.current
+    var clampPulse by remember { mutableIntStateOf(0) }
+    val shake = remember { Animatable(0f) }
+    LaunchedEffect(clampPulse) {
+        if (clampPulse == 0) return@LaunchedEffect
+        listOf(8f, -8f, 6f, -6f, 0f).forEach { target ->
+            shake.animateTo(target, animationSpec = tween(durationMillis = 50))
+        }
+    }
     OutlinedTextField(
         value = value.toString(),
         onValueChange = { s ->
-            val n = s.filter { it.isDigit() }.take(3).toIntOrNull() ?: 0
-            onChange(n)
+            val raw = s.filter { it.isDigit() }.take(3).toIntOrNull() ?: 0
+            val clamped = raw.coerceIn(min, max)
+            if (clamped != raw) {
+                clampPulse++
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            }
+            onChange(clamped)
         },
         label = { Text(label) },
         singleLine = true,
@@ -85,8 +124,22 @@ private fun NumField(value: Int, onChange: (Int) -> Unit, label: String, modifie
             fontSize = 22.sp,
             textAlign = TextAlign.Center,
         ),
+        trailingIcon = if (value > min) {
+            {
+                IconButton(onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onChange(min)
+                }) {
+                    Icon(
+                        Icons.Rounded.Close,
+                        contentDescription = stringResource(R.string.input_clear),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        } else null,
         shape = RoundedCornerShape(12.dp),
-        modifier = modifier,
+        modifier = modifier.offset(x = shake.value.dp),
     )
 }
 

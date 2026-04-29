@@ -19,6 +19,7 @@
 
     <string name="input_label_top">Top</string>
     <string name="input_label_bottom">Bottom</string>
+    <string name="input_clear">Clear</string>
     <string name="separator_subtract">−</string>
     <string name="separator_add">+</string>
 
@@ -36,12 +37,19 @@
     <string name="settings_practice_help">Affects the Random button range and clamps the maximum value you can type.</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_tagline">Visual subtraction and addition with proof drawings.</string>
+    <string name="settings_about_privacy_title">Privacy</string>
+    <string name="settings_about_privacy_body">No data is collected or sent off the device. Your settings stay on this device.</string>
+    <string name="settings_about_licenses_title">Open-source licenses</string>
+    <string name="settings_about_licenses_body">Built with Jetpack Compose, Material 3, AndroidX DataStore, and Kotlin Coroutines, all under the Apache License 2.0.</string>
 
     <string name="theme_mode_system">System</string>
     <string name="theme_mode_light">Light</string>
     <string name="theme_mode_dark">Dark</string>
 
-    <string name="digit_range_one">1-digit</string>
-    <string name="digit_range_two">2-digit</string>
-    <string name="digit_range_three">3-digit</string>
+    <string name="digit_range_one">Easy</string>
+    <string name="digit_range_two">Medium</string>
+    <string name="digit_range_three">Hard</string>
+    <string name="digit_range_one_caption">1 digit</string>
+    <string name="digit_range_two_caption">2 digits</string>
+    <string name="digit_range_three_caption">3 digits</string>
 </resources>
