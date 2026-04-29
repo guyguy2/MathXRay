@@ -7,7 +7,7 @@ enum class ThemeMode(val token: String) {
 
     companion object {
         fun fromToken(token: String?): ThemeMode =
-            entries.firstOrNull { it.token == token } ?: Light
+            entries.firstOrNull { it.token == token } ?: System
     }
 }
 

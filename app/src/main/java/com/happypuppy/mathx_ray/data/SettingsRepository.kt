@@ -25,8 +25,8 @@ internal val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
 internal val DIGIT_RANGE_KEY = stringPreferencesKey("digit_range")
 
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.Light,
-    val dynamicColor: Boolean = false,
+    val themeMode: ThemeMode = ThemeMode.System,
+    val dynamicColor: Boolean = true,
     val digitRange: DigitRange = DigitRange.Three,
 )
 
@@ -46,7 +46,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
         .map { prefs ->
             AppSettings(
                 themeMode = ThemeMode.fromToken(prefs[THEME_MODE_KEY]),
-                dynamicColor = prefs[DYNAMIC_COLOR_KEY] ?: false,
+                dynamicColor = prefs[DYNAMIC_COLOR_KEY] ?: true,
                 digitRange = DigitRange.fromToken(prefs[DIGIT_RANGE_KEY]),
             )
         }
@@ -61,5 +61,9 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setDigitRange(range: DigitRange) {
         dataStore.edit { it[DIGIT_RANGE_KEY] = range.token }
+    }
+
+    suspend fun resetAll() {
+        dataStore.edit { it.clear() }
     }
 }
