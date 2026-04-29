@@ -18,6 +18,8 @@ fun digits(n: Int): Digits = Digits(
 )
 
 fun generateSteps(top: Int, bottom: Int): List<SubtractionStep> {
+    require(top in 0..999) { "top must be 0..999, was $top" }
+    require(bottom in 0..top) { "bottom must be 0..top ($top), was $bottom" }
     val t = digits(top)
     val b = digits(bottom)
     val steps = mutableListOf(

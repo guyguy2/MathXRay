@@ -10,6 +10,8 @@ data class AdditionStep(
 )
 
 fun generateAdditionSteps(top: Int, bottom: Int): List<AdditionStep> {
+    require(top in 0..999) { "top must be 0..999, was $top" }
+    require(bottom in 0..999) { "bottom must be 0..999, was $bottom" }
     val a = digits(top)
     val b = digits(bottom)
 

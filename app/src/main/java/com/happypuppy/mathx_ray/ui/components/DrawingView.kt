@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,20 +34,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.Stage
-import com.happypuppy.mathx_ray.domain.digits
+import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
+import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.Blue400
 import com.happypuppy.mathx_ray.ui.theme.Blue600
 import com.happypuppy.mathx_ray.ui.theme.Emerald300
 import com.happypuppy.mathx_ray.ui.theme.Emerald500
 import com.happypuppy.mathx_ray.ui.theme.Emerald700
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
+import com.happypuppy.mathx_ray.ui.theme.PlaceColumnLabel
 import com.happypuppy.mathx_ray.ui.theme.Orange300
 import com.happypuppy.mathx_ray.ui.theme.Orange500
 import com.happypuppy.mathx_ray.ui.theme.Orange700
@@ -57,20 +62,12 @@ import com.happypuppy.mathx_ray.ui.theme.Slate400
 
 @Composable
 fun DrawingView(
-    top: Int,
-    bottom: Int,
+    state: SubtractionDisplayState,
     stage: Stage,
     modifier: Modifier = Modifier,
 ) {
-    val t = digits(top)
-    val b = digits(bottom)
-    val needsUngroupOnes = t.ones < b.ones
-    val ungroupedOnes = needsUngroupOnes && stage != Stage.Start && stage != Stage.UngroupOnes
-    val currentT = if (needsUngroupOnes) t.tens - 1 else t.tens
-    val needsUngroupTens = currentT < b.tens
-    val ungroupedTens = needsUngroupTens && stage == Stage.Finish
-    val showResult = stage == Stage.Finish
-
+    val t = state.top
+    val b = state.bottom
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(28.dp),
@@ -81,26 +78,26 @@ fun DrawingView(
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
-                Text("X-RAY PROOF DRAWING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.label_proof_drawing), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box(
                 modifier = Modifier
                     .padding(top = 6.dp)
                     .fillMaxWidth()
-                    .height(180.dp)
+                    .heightIn(min = 160.dp, max = 280.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .padding(8.dp),
             ) {
                 Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    PlaceColumn("HUNDREDS", divider = true) {
-                        HundredsGrid(t.hundreds, b.hundreds, ungroupedTens, showResult)
+                    PlaceColumn(stringResource(R.string.label_place_hundreds), divider = true) {
+                        HundredsGrid(t.hundreds, b.hundreds, state.ungroupedTens, state.showResult)
                     }
-                    PlaceColumn("TENS", divider = true) {
-                        TensRow(t.tens, b.tens, ungroupedOnes, ungroupedTens, showResult, needsUngroupTens)
+                    PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
+                        TensRow(t.tens, b.tens, state.ungroupedOnes, state.ungroupedTens, state.showResult, state.needsUngroupTens)
                     }
-                    PlaceColumn("ONES", divider = false) {
-                        OnesGrid(t.ones, b.ones, ungroupedOnes, stage)
+                    PlaceColumn(stringResource(R.string.label_place_ones), divider = false) {
+                        OnesGrid(t.ones, b.ones, state.ungroupedOnes, stage)
                     }
                 }
             }
@@ -117,7 +114,7 @@ private fun PlaceColumn(label: String, divider: Boolean, content: @Composable ()
         ) {
             Text(
                 label,
-                style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, letterSpacing = 1.sp),
+                style = PlaceColumnLabel,
                 color = Slate400,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
@@ -165,7 +162,7 @@ private fun HundredBlock(isTraded: Boolean, isSubtracted: Boolean) {
         if (isSubtracted) {
             Text("X", color = Red600, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Black))
         }
-        if (isTraded) DiagonalTick(color = Red500)
+        if (isTraded) StrikeBar(color = Red500)
     }
 }
 
@@ -209,7 +206,7 @@ private fun TenStick(primary: Boolean, subtracted: Boolean, traded: Boolean) {
             .border(1.dp, stroke, RoundedCornerShape(3.dp))
             .alpha(if (traded || subtracted) 0.3f else 1f),
         contentAlignment = Alignment.Center,
-    ) { if (traded || subtracted) DiagonalTick(color = Red600) }
+    ) { if (traded || subtracted) StrikeBar(color = Red600) }
 }
 
 @Composable
@@ -251,11 +248,11 @@ private fun OneDot(color: Color, stroke: Color, subtracted: Boolean) {
             .background(color, CircleShape)
             .border(1.dp, stroke, CircleShape)
             .alpha(if (subtracted) 0.3f else 1f),
-    ) { if (subtracted) DiagonalTick(color = Red600) }
+    ) { if (subtracted) StrikeBar(color = Red600) }
 }
 
 @Composable
-private fun DiagonalTick(color: Color) {
+private fun StrikeBar(color: Color) {
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
             modifier = Modifier
@@ -270,6 +267,7 @@ private fun DiagonalTick(color: Color) {
 @Composable
 private fun DrawingViewPreview() {
     MathXRayTheme(dynamicColor = false) {
-        DrawingView(423, 156, Stage.Finish, modifier = Modifier.padding(16.dp))
+        val state = subtractionDisplayState(423, 156, Stage.Finish)
+        DrawingView(state, Stage.Finish, modifier = Modifier.padding(16.dp))
     }
 }

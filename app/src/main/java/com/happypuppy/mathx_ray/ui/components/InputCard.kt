@@ -14,6 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -21,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 
 @Composable
@@ -30,7 +32,10 @@ fun InputCard(
     onTopChange: (Int) -> Unit,
     onBottomChange: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    separator: String = "−",
+    separator: String = stringResource(R.string.separator_subtract),
+    topMin: Int = 1,
+    topMax: Int = 999,
+    bottomMin: Int = 0,
     bottomMax: Int = top,
 ) {
     Card(
@@ -48,13 +53,15 @@ fun InputCard(
         ) {
             NumField(
                 value = top,
-                onChange = { onTopChange(it.coerceIn(1, 999)) },
+                onChange = { onTopChange(it.coerceIn(topMin, topMax)) },
+                label = stringResource(R.string.input_label_top),
                 modifier = Modifier.weight(1f),
             )
             Text(separator, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             NumField(
                 value = bottom,
-                onChange = { onBottomChange(it.coerceIn(0, bottomMax)) },
+                onChange = { onBottomChange(it.coerceIn(bottomMin, bottomMax)) },
+                label = stringResource(R.string.input_label_bottom),
                 modifier = Modifier.weight(1f),
             )
         }
@@ -62,13 +69,14 @@ fun InputCard(
 }
 
 @Composable
-private fun NumField(value: Int, onChange: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun NumField(value: Int, onChange: (Int) -> Unit, label: String, modifier: Modifier = Modifier) {
     OutlinedTextField(
         value = value.toString(),
         onValueChange = { s ->
             val n = s.filter { it.isDigit() }.take(3).toIntOrNull() ?: 0
             onChange(n)
         },
+        label = { Text(label) },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         textStyle = MaterialTheme.typography.headlineMedium.copy(

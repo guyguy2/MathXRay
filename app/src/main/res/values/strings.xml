@@ -1,3 +1,47 @@
 <resources>
     <string name="app_name">Math X-Ray</string>
+    <string name="app_title">Math X-Ray</string>
+
+    <string name="tab_subtraction">Subtraction</string>
+    <string name="tab_addition">Addition</string>
+    <string name="tab_settings">Settings</string>
+    <string name="tab_subtract_label">Subtract</string>
+    <string name="tab_add_label">Add</string>
+
+    <string name="action_randomize">Randomize</string>
+
+    <string name="label_numerical_view">NUMERICAL VIEW</string>
+    <string name="label_proof_drawing">X-RAY PROOF DRAWING</string>
+    <string name="label_place_hundreds">HUNDREDS</string>
+    <string name="label_place_tens">TENS</string>
+    <string name="label_place_ones">ONES</string>
+    <string name="label_place_thousands">THOUSANDS</string>
+
+    <string name="input_label_top">Top</string>
+    <string name="input_label_bottom">Bottom</string>
+    <string name="separator_subtract">−</string>
+    <string name="separator_add">+</string>
+
+    <string name="lesson_step_progress">Step %1$d of %2$d</string>
+    <string name="lesson_step_complete">Step complete</string>
+    <string name="lesson_step_in_progress">Step in progress</string>
+    <string name="lesson_warn_more_on_floor">MORE ON THE FLOOR? GO NEXT DOOR!</string>
+
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_section_practice">Practice</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_label_theme">Theme</string>
+    <string name="settings_label_dynamic_color">Dynamic color (Material You)</string>
+    <string name="settings_label_number_range">Number range</string>
+    <string name="settings_practice_help">Affects the Random button range and clamps the maximum value you can type.</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_tagline">Visual subtraction and addition with proof drawings.</string>
+
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+
+    <string name="digit_range_one">1-digit</string>
+    <string name="digit_range_two">2-digit</string>
+    <string name="digit_range_three">3-digit</string>
 </resources>

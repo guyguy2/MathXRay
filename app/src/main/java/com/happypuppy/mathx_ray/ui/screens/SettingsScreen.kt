@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,13 +21,28 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.happypuppy.mathx_ray.ui.DigitRange
-import com.happypuppy.mathx_ray.ui.ThemeMode
+import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.ThemeMode
 
 private const val APP_VERSION = "1.0.0"
-private const val APP_TAGLINE = "Visual subtraction and addition with proof drawings."
+
+@Composable
+private fun ThemeMode.label(): String = when (this) {
+    ThemeMode.System -> stringResource(R.string.theme_mode_system)
+    ThemeMode.Light -> stringResource(R.string.theme_mode_light)
+    ThemeMode.Dark -> stringResource(R.string.theme_mode_dark)
+}
+
+@Composable
+private fun DigitRange.label(): String = when (this) {
+    DigitRange.One -> stringResource(R.string.digit_range_one)
+    DigitRange.Two -> stringResource(R.string.digit_range_two)
+    DigitRange.Three -> stringResource(R.string.digit_range_three)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +53,6 @@ fun SettingsScreen(
     onDynamicColorChange: (Boolean) -> Unit,
     digitRange: DigitRange,
     onDigitRangeChange: (DigitRange) -> Unit,
-    onResetDefaults: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -49,56 +61,47 @@ fun SettingsScreen(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        SettingsSection(title = "Appearance") {
-            SettingRow(label = "Theme") {
+        SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
+            SettingRow(label = stringResource(R.string.settings_label_theme)) {
                 SingleChoiceSegmentedButtonRow {
                     ThemeMode.entries.forEachIndexed { i, mode ->
                         SegmentedButton(
                             selected = themeMode == mode,
                             onClick = { onThemeModeChange(mode) },
                             shape = SegmentedButtonDefaults.itemShape(index = i, count = ThemeMode.entries.size),
-                        ) { Text(mode.label) }
+                        ) { Text(mode.label()) }
                     }
                 }
             }
-            SettingRow(label = "Dynamic color (Material You)") {
+            SettingRow(label = stringResource(R.string.settings_label_dynamic_color)) {
                 Switch(checked = dynamicColor, onCheckedChange = onDynamicColorChange)
             }
         }
 
-        SettingsSection(title = "Practice") {
-            SettingRow(label = "Number range") {
+        SettingsSection(title = stringResource(R.string.settings_section_practice)) {
+            SettingRow(label = stringResource(R.string.settings_label_number_range)) {
                 SingleChoiceSegmentedButtonRow {
                     DigitRange.entries.forEachIndexed { i, range ->
                         SegmentedButton(
                             selected = digitRange == range,
                             onClick = { onDigitRangeChange(range) },
                             shape = SegmentedButtonDefaults.itemShape(index = i, count = DigitRange.entries.size),
-                        ) { Text(range.label) }
+                        ) { Text(range.label()) }
                     }
                 }
             }
             Text(
-                "Affects the Random button range and clamps the maximum value you can type.",
+                stringResource(R.string.settings_practice_help),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
         }
 
-        Button(
-            onClick = onResetDefaults,
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Text("Reset to defaults", fontWeight = FontWeight.Bold)
-        }
-
-        SettingsSection(title = "About") {
-            Text("Math X-Ray", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Version $APP_VERSION", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(APP_TAGLINE, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        SettingsSection(title = stringResource(R.string.settings_section_about)) {
+            Text(stringResource(R.string.app_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.settings_about_version, APP_VERSION), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(stringResource(R.string.settings_about_tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

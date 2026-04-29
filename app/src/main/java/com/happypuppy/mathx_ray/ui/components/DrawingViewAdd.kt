@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,14 +30,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.domain.AdditionDisplayState
 import com.happypuppy.mathx_ray.domain.AdditionStage
-import com.happypuppy.mathx_ray.domain.digits
+import com.happypuppy.mathx_ray.domain.additionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.Blue400
 import com.happypuppy.mathx_ray.ui.theme.Blue600
 import com.happypuppy.mathx_ray.ui.theme.Emerald500
@@ -44,6 +48,7 @@ import com.happypuppy.mathx_ray.ui.theme.Emerald700
 import com.happypuppy.mathx_ray.ui.theme.Indigo500
 import com.happypuppy.mathx_ray.ui.theme.Indigo700
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
+import com.happypuppy.mathx_ray.ui.theme.PlaceColumnLabel
 import com.happypuppy.mathx_ray.ui.theme.Orange500
 import com.happypuppy.mathx_ray.ui.theme.Orange700
 import com.happypuppy.mathx_ray.ui.theme.Slate200
@@ -51,24 +56,14 @@ import com.happypuppy.mathx_ray.ui.theme.Slate400
 
 @Composable
 fun DrawingViewAdd(
-    top: Int,
-    bottom: Int,
-    stage: AdditionStage,
+    state: AdditionDisplayState,
     modifier: Modifier = Modifier,
 ) {
-    val a = digits(top)
-    val b = digits(bottom)
-    val carryOnes = (a.ones + b.ones) / 10
-    val carryTens = (a.tens + b.tens + carryOnes) / 10
-    val carryHundreds = (a.hundreds + b.hundreds + carryTens) / 10
-
-    val onesAdded = stage != AdditionStage.Start
-    val tensAdded = stage == AdditionStage.AddTens || stage == AdditionStage.AddHundreds || stage == AdditionStage.Finish
-    val hundredsAdded = stage == AdditionStage.AddHundreds || stage == AdditionStage.Finish
-
-    val carriedToTens = if (onesAdded) carryOnes else 0
-    val carriedToHundreds = if (tensAdded) carryTens else 0
-    val carriedToThousands = if (hundredsAdded) carryHundreds else 0
+    val a = state.top
+    val b = state.bottom
+    val carriedToTens = state.carriedToTens
+    val carriedToHundreds = state.carriedToHundreds
+    val carriedToThousands = state.carriedToThousands
 
     Card(
         modifier = modifier,
@@ -80,30 +75,30 @@ fun DrawingViewAdd(
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
-                Text("X-RAY PROOF DRAWING", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.label_proof_drawing), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box(
                 modifier = Modifier
                     .padding(top = 6.dp)
                     .fillMaxWidth()
-                    .height(220.dp)
+                    .heightIn(min = 200.dp, max = 320.dp)
                     .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
                     .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
                     .padding(8.dp),
             ) {
                 Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     if (carriedToThousands > 0) {
-                        PlaceColumn("THOUSANDS", divider = true) {
+                        PlaceColumn(stringResource(R.string.label_place_thousands), divider = true) {
                             ThousandsCol(carriedToThousands)
                         }
                     }
-                    PlaceColumn("HUNDREDS", divider = true) {
+                    PlaceColumn(stringResource(R.string.label_place_hundreds), divider = true) {
                         HundredsCol(a.hundreds, b.hundreds, carriedToHundreds)
                     }
-                    PlaceColumn("TENS", divider = true) {
+                    PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
                         TensCol(a.tens, b.tens, carriedToTens)
                     }
-                    PlaceColumn("ONES", divider = false) {
+                    PlaceColumn(stringResource(R.string.label_place_ones), divider = false) {
                         OnesCol(a.ones, b.ones)
                     }
                 }
@@ -121,7 +116,7 @@ private fun PlaceColumn(label: String, divider: Boolean, content: @Composable ()
         ) {
             Text(
                 label,
-                style = TextStyle(fontSize = 9.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, letterSpacing = 1.sp),
+                style = PlaceColumnLabel,
                 color = Slate400,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
@@ -256,6 +251,7 @@ private fun HundredBlockAdd(faded: Boolean, carried: Boolean = false) {
 @Composable
 private fun DrawingViewAddPreview() {
     MathXRayTheme(dynamicColor = false) {
-        DrawingViewAdd(256, 378, AdditionStage.Finish, modifier = Modifier.padding(16.dp))
+        val state = additionDisplayState(256, 378, AdditionStage.Finish)
+        DrawingViewAdd(state, modifier = Modifier.padding(16.dp))
     }
 }

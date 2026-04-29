@@ -1,10 +1,13 @@
 package com.happypuppy.mathx_ray.ui.components
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,12 +36,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.AdditionStage
 import com.happypuppy.mathx_ray.domain.AdditionStep
 import com.happypuppy.mathx_ray.domain.Stage
@@ -61,7 +70,7 @@ fun LessonPanel(
         action = step.action,
         isFinish = step.stage == Stage.Finish,
         showWarning = step.stage == Stage.UngroupOnes,
-        warningText = "MORE ON THE FLOOR? GO NEXT DOOR!",
+        warningText = stringResource(R.string.lesson_warn_more_on_floor),
         stepIndex = stepIndex,
         totalSteps = totalSteps,
         onAdvance = onAdvance,
@@ -127,7 +136,7 @@ private fun LessonPanelImpl(
                 ) {
                     Icon(
                         if (isFinish) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.HelpOutline,
-                        contentDescription = null,
+                        contentDescription = stringResource(if (isFinish) R.string.lesson_step_complete else R.string.lesson_step_in_progress),
                         tint = if (isFinish) Emerald300 else MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(18.dp),
                     )
@@ -138,10 +147,12 @@ private fun LessonPanelImpl(
                         maxLines = 1,
                     )
                 }
+                val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
                 Box(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f), RoundedCornerShape(999.dp))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                        .semantics { contentDescription = progressDescription },
                 ) {
                     Text(
                         "${stepIndex + 1}/$totalSteps",
@@ -154,7 +165,11 @@ private fun LessonPanelImpl(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (showWarning) {
+                AnimatedVisibility(
+                    visible = showWarning,
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                ) {
                     val t = rememberInfiniteTransition(label = "bounce")
                     val y by t.animateFloat(
                         initialValue = 0f,
@@ -163,7 +178,10 @@ private fun LessonPanelImpl(
                         label = "bounceY",
                     )
                     Row(
-                        modifier = Modifier.padding(bottom = 4.dp).graphicsLayer { translationY = y },
+                        modifier = Modifier
+                            .padding(bottom = 4.dp)
+                            .graphicsLayer { translationY = y }
+                            .semantics { liveRegion = LiveRegionMode.Polite },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
