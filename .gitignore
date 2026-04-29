@@ -70,3 +70,6 @@ lint/tmp/
 
 # Claude Code local state
 .claude/
+
+# Local icon design candidates
+mathxray-icons/
