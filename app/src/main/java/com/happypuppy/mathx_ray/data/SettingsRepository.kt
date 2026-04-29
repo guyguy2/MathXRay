@@ -1,52 +1,65 @@
 package com.happypuppy.mathx_ray.data
 
 import android.content.Context
+import android.util.Log
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
-import com.happypuppy.mathx_ray.ui.DigitRange
-import com.happypuppy.mathx_ray.ui.ThemeMode
+import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.ThemeMode
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
+import java.io.IOException
+
+private const val TAG = "SettingsRepository"
 
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-private val THEME_MODE_KEY = intPreferencesKey("theme_mode")
-private val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
-private val DIGIT_RANGE_KEY = intPreferencesKey("digit_range")
+internal val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
+internal val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
+internal val DIGIT_RANGE_KEY = stringPreferencesKey("digit_range")
 
 data class AppSettings(
-    val themeMode: ThemeMode = ThemeMode.System,
-    val dynamicColor: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.Light,
+    val dynamicColor: Boolean = false,
     val digitRange: DigitRange = DigitRange.Three,
 )
 
-class SettingsRepository(private val context: Context) {
+class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
-    val settings: Flow<AppSettings> = context.settingsDataStore.data.map { prefs ->
-        AppSettings(
-            themeMode = ThemeMode.entries.getOrNull(prefs[THEME_MODE_KEY] ?: ThemeMode.System.ordinal) ?: ThemeMode.System,
-            dynamicColor = prefs[DYNAMIC_COLOR_KEY] ?: true,
-            digitRange = DigitRange.entries.getOrNull(prefs[DIGIT_RANGE_KEY] ?: DigitRange.Three.ordinal) ?: DigitRange.Three,
-        )
-    }
+    constructor(context: Context) : this(context.applicationContext.settingsDataStore)
+
+    val settings: Flow<AppSettings> = dataStore.data
+        .catch { e ->
+            if (e is IOException) {
+                Log.w(TAG, "Failed to read settings, falling back to defaults", e)
+                emit(emptyPreferences())
+            } else {
+                throw e
+            }
+        }
+        .map { prefs ->
+            AppSettings(
+                themeMode = ThemeMode.fromToken(prefs[THEME_MODE_KEY]),
+                dynamicColor = prefs[DYNAMIC_COLOR_KEY] ?: false,
+                digitRange = DigitRange.fromToken(prefs[DIGIT_RANGE_KEY]),
+            )
+        }
 
     suspend fun setThemeMode(mode: ThemeMode) {
-        context.settingsDataStore.edit { it[THEME_MODE_KEY] = mode.ordinal }
+        dataStore.edit { it[THEME_MODE_KEY] = mode.token }
     }
 
     suspend fun setDynamicColor(enabled: Boolean) {
-        context.settingsDataStore.edit { it[DYNAMIC_COLOR_KEY] = enabled }
+        dataStore.edit { it[DYNAMIC_COLOR_KEY] = enabled }
     }
 
     suspend fun setDigitRange(range: DigitRange) {
-        context.settingsDataStore.edit { it[DIGIT_RANGE_KEY] = range.ordinal }
-    }
-
-    suspend fun resetAll() {
-        context.settingsDataStore.edit { it.clear() }
+        dataStore.edit { it[DIGIT_RANGE_KEY] = range.token }
     }
 }
