@@ -268,3 +268,49 @@ App still has no network access, no auth, no secrets, no permissions. The DataSt
 - 45 unit tests added across `domain/` and `data/`; all green.
 - GitHub Actions CI workflow runs lint + test + build on push and PR.
 - Lint suppression for the `Instantiatable` false positive (AGP 9.2 preview cannot resolve `ComponentActivity` superclass).
+
+---
+
+## 16. Emulator Walkthrough Findings (2026-04-28)
+
+Captured from a live `android` CLI session driving a Pixel 8 API 34 emulator. Steps exercised: full 5-step subtraction lesson on 423-156, switch to Add tab, switch to Settings tab, swap to Light theme, swap range to 1-digit, hit Random twice, then restore Dark + 3-digit.
+
+### Bugs
+
+- **Light-theme status bar icons invisible.** Status bar background switches to white but the system icons stay light. Need `WindowCompat.getInsetsController(window, decor).isAppearanceLightStatusBars = true` driven by the active `ThemeMode` so dark icons are drawn on the light surface. Repro: Settings -> Theme -> Light, observe top inset goes blank. **Open, P1.**
+- **Lesson narration ignores `DigitRange`.** In 1-digit mode the panel still reads "We draw the top number: 0 Hundreds, 0 Tens, and 9 Ones." That phrasing is pedagogically wrong for a 9-9 problem - it teaches a child that single digits have hundreds and tens. `SubtractionModel.generateSteps` / `AdditionModel.generateAdditionSteps` should accept the active `DigitRange` (or be parameterized by an "active places" set) and emit narration that omits empty place values. Couples to issue #39 (`LessonGenerator` interface). **Open, P1.**
+- **`HUNDREDS` and `TENS` columns render empty in 1-digit mode.** `DrawingView` / `DrawingViewAdd` always draw three labelled columns. In 1-digit mode roughly two-thirds of the proof area is dead space with column headers but no contents. Hide unused place-value columns (or collapse to a single Ones column) when `digitRange == DigitRange.One`; same for 2-digit hiding hundreds. **Open, P1.**
+- **Random can produce trivial / pedagogically poor problems.** Subtraction Random landed on 9 - 9 = 0 in 1-digit mode (no regrouping path, zero answer). Generator should bias toward instructive problems: `top > bottom`, distinct digits, and at least one regrouping case when range >= 2-digit. Lift to a domain helper (already tracked partially as issue #36 for addition asymmetry; extend to subtraction with the same treatment + tests). **Open, P2.**
+- **Initial Random values appear deterministic across cold launches.** Both first opens of the Subtract tab showed 423 - 156. Worth verifying the seed is `Random.Default` (or `SecureRandom`) rather than a fixed seed; if intentional for first-launch demo, leave a one-line comment. **Open, P2.**
+
+### UX polish
+
+- **Bottom-nav bar lacks a top divider in either theme.** Tabs visually float against the surface. A single 1.dp divider at the top of the `NavigationBar` (or a small elevation tonal-elevation) would anchor it.
+- **Step-counter pill ("1 / 5") is small and low-contrast against the violet step header.** Increase pill background opacity or bump the typography weight; current rendering is hard to read at arm's length on a phone.
+- **All advance buttons share the same primary purple.** "Check the Ones", "Ungroup Tens", "Ungroup Hundreds", "Check the Tens", "Finish Subtraction" all read identically at a glance. Color-code (or icon-code) by step kind: regroup vs. compute vs. finish. Helps a learner skim where they are.
+- **Numerical View shows three large `?` glyphs before the lesson starts.** A child may parse this as "I don't know". Replace with soft underscores (`___`) or empty bordered slots; reveal each digit as the corresponding step completes.
+- **App-bar wastes vertical space.** "Math X-Ray" + mode subtitle ("Subtraction" / "Addition" / "Settings") could collapse to a single line on phones, freeing pixels for the proof drawing on compact heights.
+- **Settings -> About card is a stub.** Just version + tagline. Add a privacy-policy link, third-party licenses entry, and a small icon to make the card feel like real content.
+- **Number-range chip labels are mechanical.** "1-digit / 2-digit / 3-digit" reads like a developer setting; this is a child-facing app. Consider "Easy / Medium / Hard" with the digit count as small caption text.
+- **Inputs lack affordances.** Top/Bottom `OutlinedTextField`s have no clear (x) button, no keyboard auto-popup on first focus, no visible feedback when the user types beyond `digitRange.max` (the field clamps silently). Add a trailing clear icon and a brief shake / red border when input is clamped.
+- **No haptic or audio feedback on Advance.** A subtle `HapticFeedbackType.LongPress` on each step transition (and a small chime on Finish) would lift engagement for the target audience.
+
+### Quick Wins (extending Section 15 table numbering)
+
+| #  | Issue                                                                                         | File(s)                                                                | Effort | Priority | Status |
+|----|-----------------------------------------------------------------------------------------------|------------------------------------------------------------------------|--------|----------|--------|
+| 41 | Drive `isAppearanceLightStatusBars` from `ThemeMode`                                          | `ui/theme/Theme.kt`                                                    | S      | P1       | Resolved |
+| 42 | Pass `DigitRange` (or active-places set) into step generators; omit empty places in narration | `domain/SubtractionModel.kt`, `domain/AdditionModel.kt`, screens       | M      | P1       | Resolved |
+| 43 | Hide unused place-value columns in `DrawingView` / `DrawingViewAdd` for 1- and 2-digit ranges | `ui/components/DrawingView.kt`, `ui/components/DrawingViewAdd.kt`, screens | S      | P1       | Resolved |
+| 44 | Bias Random generator toward instructive problems (top>bottom, regroup at least once)         | `MathXRayApp.kt`, new `domain/RandomProblem.kt`                        | S      | P2       | Resolved |
+| 45 | Verify Random seed is non-deterministic across cold launches                                  | `MathXRayApp.kt`                                                       | S      | P2       | Resolved |
+| 46 | Add top divider / tonal elevation to `NavigationBar`                                          | `ui/MathXRayApp.kt`                                                    | S      | P2       | Resolved |
+| 47 | Increase contrast on step-counter pill                                                        | `ui/components/LessonPanel.kt`                                         | S      | P2       | Resolved |
+| 48 | Color- or icon-code advance buttons by step kind                                              | `ui/components/LessonPanel.kt`, `domain/SubtractionModel.kt`           | S      | P2       | Resolved |
+| 49 | Replace placeholder `?` digits with empty slots; reveal as steps progress                     | `ui/components/NumericalView.kt`, `ui/components/NumericalViewAdd.kt`  | M      | P2       | Resolved |
+| 50 | Collapse app-bar title + subtitle to one line on compact heights                              | `ui/MathXRayApp.kt`                                                    | S      | P2       | Resolved |
+| 51 | Flesh out Settings -> About (privacy link, OSS licenses, icon)                                | `ui/screens/SettingsScreen.kt`                                         | S      | P2       | Resolved |
+| 52 | Reword `DigitRange` chips to learner-friendly labels                                          | `res/values/strings.xml`, `ui/screens/SettingsScreen.kt`               | S      | P2       | Resolved |
+| 53 | Add trailing clear icon + clamp feedback to `NumField`                                        | `ui/components/InputCard.kt`                                           | S      | P2       | Resolved |
+| 54 | Haptic on Advance (LongPress on Finish/loop, TextHandleMove on regular advance)               | `ui/components/LessonPanel.kt`                                         | S      | P2       | Resolved |
+| 55 | Equals-bar invisible in dark theme (hardcoded `Slate800` matched dark surface)                | `ui/components/NumericalView.kt`, `ui/components/NumericalViewAdd.kt`  | S      | **P1**   | Resolved |
