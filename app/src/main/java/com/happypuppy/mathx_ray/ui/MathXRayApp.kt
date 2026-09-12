@@ -41,6 +41,8 @@ import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.data.AppSettings
 import com.happypuppy.mathx_ray.data.SettingsRepository
 import com.happypuppy.mathx_ray.domain.ThemeMode
+import com.happypuppy.mathx_ray.domain.fitAdditionToRange
+import com.happypuppy.mathx_ray.domain.fitSubtractionToRange
 import com.happypuppy.mathx_ray.domain.randomAdditionProblem
 import com.happypuppy.mathx_ray.domain.randomSubtractionProblem
 import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
@@ -55,7 +57,10 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass) {
     val context = LocalContext.current
     val settingsRepo = remember(context) { SettingsRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
-    val settings by settingsRepo.settings.collectAsState(initial = AppSettings())
+    // Null until DataStore has emitted, so the range-fit effect below does not run against
+    // the defaults and discard a restored problem before the persisted range is known.
+    val loadedSettings by settingsRepo.settings.collectAsState(initial = null)
+    val settings = loadedSettings ?: AppSettings()
 
     val themeMode = settings.themeMode
     val dynamicColor = settings.dynamicColor
@@ -75,18 +80,15 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass) {
         ThemeMode.Dark -> true
     }
 
-    LaunchedEffect(digitRange) {
-        val max = digitRange.max
-        val min = digitRange.min
-        val newSubTop = subTopInput.coerceIn(min, max)
-        val newSubBottom = subBottomInput.coerceIn(0, newSubTop)
+    LaunchedEffect(loadedSettings?.digitRange) {
+        val range = loadedSettings?.digitRange ?: return@LaunchedEffect
+        val (newSubTop, newSubBottom) = fitSubtractionToRange(subTopInput, subBottomInput, range)
         if (newSubTop != subTopInput || newSubBottom != subBottomInput) {
             subTopInput = newSubTop
             subBottomInput = newSubBottom
             subStep = 0
         }
-        val newAddTop = addTopInput.coerceIn(min, max)
-        val newAddBottom = addBottomInput.coerceIn(0, max)
+        val (newAddTop, newAddBottom) = fitAdditionToRange(addTopInput, addBottomInput, range)
         if (newAddTop != addTopInput || newAddBottom != addBottomInput) {
             addTopInput = newAddTop
             addBottomInput = newAddBottom

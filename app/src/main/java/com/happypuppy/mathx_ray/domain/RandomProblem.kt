@@ -44,3 +44,15 @@ fun randomAdditionProblem(range: DigitRange, random: Random = Random.Default): P
     val b = random.nextInt(secondaryMin, range.max + 1)
     return if (random.nextBoolean()) a to b else b to a
 }
+
+/**
+ * Keeps the current subtraction problem when it fits [range]; otherwise draws a fresh
+ * instructive one. Clamping the old operands instead would collapse them to degenerate
+ * problems such as 9 - 9 or 99 - 99.
+ */
+fun fitSubtractionToRange(top: Int, bottom: Int, range: DigitRange, random: Random = Random.Default): Pair<Int, Int> =
+    if (top in range.min..range.max && bottom in 0..top) top to bottom else randomSubtractionProblem(range, random)
+
+/** Addition counterpart of [fitSubtractionToRange]; the smaller addend may sit below [DigitRange.min]. */
+fun fitAdditionToRange(top: Int, bottom: Int, range: DigitRange, random: Random = Random.Default): Pair<Int, Int> =
+    if (top in range.min..range.max && bottom in 0..range.max) top to bottom else randomAdditionProblem(range, random)
