@@ -1,6 +1,6 @@
 # MathXRay - Codebase Improvement Report
 
-_Last refreshed: 2026-04-28 against current `main` source tree._
+_Last refreshed: 2026-09-12 (Wave 1) against current `main` source tree._
 
 ---
 
@@ -99,8 +99,11 @@ Wrapped in `AnimatedVisibility(visible = showWarning, enter = fadeIn(), exit = f
 - `domain/SubtractionDisplayStateTest.kt` (5 tests) covers the booleans and final-digit derivations across stages.
 - `domain/AdditionDisplayStateTest.kt` (6 tests) covers carries, stages, and `sum`.
 - `data/SettingsRepositoryTest.kt` (7 tests) round-trips each setting, verifies defaults, exercises `resetAll()`, and confirms unknown-token recovery using `PreferenceDataStoreFactory` over a `TemporaryFolder` file.
+- `domain/RandomProblemTest.kt` (10 tests, Wave 1) seeds `Random` across 200 seeds per range and checks bounds, non-trivial problems, regroup/carry bias, and the `fitSubtractionToRange` / `fitAdditionToRange` helpers.
+- `ui/components/NumFieldInputTest.kt` (10 tests, Wave 1) covers the pure sanitize/commit logic behind `NumField` (below-min intermediate input, empty text, max clamp, blur commit).
+- `SubtractionDisplayStateTest` gained 4 tests for `isTenStickSubtracted` / `isTenStickTraded`; `SubtractionModelTest` gained 2 for sequential step numbering.
 
-Total: 45 unit tests, all green.
+Total: 73 unit tests, all green (47 before Wave 1; `ExampleUnitTest` scaffold included).
 
 ### Open
 - **No Compose UI tests beyond the instrumented scaffold.** Worth a few targeted tests: tapping "Advance" advances the step counter; switching tabs preserves per-screen step (the `SaveableStateProvider(key = selectedTab)` in `MathXRayApp.kt` does this - test it); the wide-layout breakpoint switches between stacked and side-by-side at `WindowWidthSizeClass.Medium`. **Open, larger effort.**
@@ -165,7 +168,7 @@ App still has no network access, no auth, no secrets, no permissions. The DataSt
 
 ### Open
 - Step text in `SubtractionModel.kt` and `AdditionModel.kt` is still inline Kotlin string templates, not `strings.xml`, because moving them out would force the domain layer to depend on Android `Context`. A `LessonGenerator` interface in section 5 would solve this; left for future. **Open.**
-- **Hardcoded semantic colors.** `DrawingView.kt`, `DrawingViewAdd.kt`, and `NumericalView.kt` reference fixed palette colors (`Red500/600`, `Emerald300/500/700`, `Orange300/500/700`, `Blue400/600`, `Slate200/400/800`, `Indigo500/700`). These do not respond to dark mode. Either add dark-mode variants or move toward `MaterialTheme.colorScheme.tertiaryContainer` etc. for the educational palette. **Open, design work.**
+- **Hardcoded semantic colors.** `DrawingView.kt`, `DrawingViewAdd.kt`, `NumericalView.kt`, `NumericalViewAdd.kt`, `LessonPanel.kt`, and `StrikeThrough.kt` still reference fixed palette colors (`Red500/600`, `Emerald300/500/700`, `Orange300/500/700`, `Blue400/600`, `Indigo500/700`). These do not respond to dark mode. Wave 1 moved the place-column label and divider chrome to `colorScheme.onSurfaceVariant` / `colorScheme.outline`; the manipulative fills (blocks, sticks, dots, strike marks) are intentionally still fixed because they carry meaning and need a deliberate dark palette. Either add dark-mode variants or move toward `MaterialTheme.colorScheme.tertiaryContainer` etc. for the educational palette. **Open, design work.**
 - Small Info icon next to section headers in `NumericalView.kt` and `DrawingView.kt` is decorative - `null` is correct, though grouping the Row with `Modifier.semantics(mergeDescendants = true) { }` would clean up reading order.
 
 ### Large-screen / foldable handling
@@ -236,15 +239,38 @@ App still has no network access, no auth, no secrets, no permissions. The DataSt
 | 29 | Rename `DiagonalTick` to `StrikeBar` | `DrawingView.kt` | S | P2 | Resolved |
 | 30 | Share `BigDigit` / `SmallLabel` / `PlaceColumnLabel` text styles | `ui/theme/MathTypography.kt` | S | P2 | Resolved |
 | 31 | Add CI lint workflow | `.github/workflows/ci.yml` | S | P1 | Resolved |
-| 32 | Map hardcoded semantic colors to dark-mode variants | `DrawingView.kt`, `DrawingViewAdd.kt`, `NumericalView.kt`, `ui/theme/Color.kt` | M | P2 | Open |
+| 32 | Map hardcoded semantic colors to dark-mode variants | `DrawingView.kt`, `DrawingViewAdd.kt`, `NumericalView.kt`, `ui/theme/Color.kt` | M | P2 | Partial: column chrome themed in `1276758`; manipulative fills still fixed |
 | 33 | Document `compileSdk` preview-block syntax | `app/build.gradle.kts` | S | P2 | Resolved |
 | 34 | Document `Slot` `width` parameter or rename to `slotWidth` | `NumericalView.kt`, `NumericalViewAdd.kt` | S | P2 | Open |
 | 35 | Reshape `InputCard` API (`SubtractionInputCard` / `AdditionInputCard` or sealed `OperandConstraint`) | `InputCard.kt`, screens | S | P2 | Open |
-| 36 | Lift addition-randomize logic to a domain helper with a unit test | `MathXRayApp.kt`, `domain/` | S | P2 | Open |
+| 36 | Lift addition-randomize logic to a domain helper with a unit test | `MathXRayApp.kt`, `domain/` | S | P2 | Resolved (helper landed with #44; tests added in `46be999`) |
 | 37 | Replace generic Android Studio launcher icon with a custom Math X-Ray launch icon (adaptive foreground + background drawable, monochrome layer for themed icons, mdpi-xxxhdpi raster fallbacks) | `app/src/main/res/mipmap-*` | M | P1 | Open |
 | 38 | Surface DataStore write failures in UI (Snackbar via `Channel<UiEvent>`) | `MathXRayApp.kt`, screens | M | P2 | Open |
 | 39 | Add `LessonGenerator` interface to keep step text source pluggable (enables future `strings.xml` extraction of domain step text) | `domain/`, screens | M | P2 | Open |
 | 40 | Bump `targetSdk` (and stable `compileSdk`) to 37 once Android 17 stable lands | `app/build.gradle.kts` | S | P2 | Open |
+
+### Open (found in Wave 1, not fixed)
+
+| # | Issue | File(s) | Effort | Priority | Status |
+|---|---|---|---|---|---|
+| 56 | `CLAUDE.md` and `README.md` "Known Issues" / architecture sections are stale (list resolved items such as `isMinifyEnabled = false`, missing `data/` package, "Three packages") | `CLAUDE.md`, `README.md` | S | P2 | Open |
+| 57 | Settings -> About shows hardcoded `APP_VERSION = "1.0.0"` while `versionName` is `"1.0"`; read it from `PackageManager` or enable `buildConfig` and use `BuildConfig.VERSION_NAME` | `ui/screens/SettingsScreen.kt`, `app/build.gradle.kts` | S | P2 | Open |
+| 58 | Lint `IconDuplicates`: `ic_launcher.webp` and `ic_launcher_round.webp` are byte-identical in all five densities; drop the round rasters or point the round alias at the same file | `app/src/main/res/mipmap-*` | S | P2 | Open |
+| 59 | `ExampleUnitTest` / `ExampleInstrumentedTest` template scaffolds still present and counted in test totals | `app/src/test/`, `app/src/androidTest/` | S | P2 | Open |
+| 60 | `NumField` focus-loss commit (below-min text raised to min, empty text restored) has no automated coverage; needs a Compose UI test (folds into #22) | `ui/components/InputCard.kt`, `androidTest/` | M | P2 | Open |
+| 61 | Lint report now lists 18 issues, all informational: `GradleDependency` / `NewerVersionAvailable` / `AndroidGradlePluginVersion` (newer library versions), `OldTargetApi`, and #58. Re-baseline the "0 errors + 2 warnings" claim in section 9 when dependencies are next bumped | `gradle/libs.versions.toml` | S | P2 | Open |
+
+### Resolved in Wave 1 (2026-09-12)
+
+| # | Issue | File(s) | Effort | Priority | Status |
+|---|---|---|---|---|---|
+| 51 | **P0** `NumField` could not be edited below the range minimum: since #10 plumbed `digitRange.min`, every keystroke was clamped, so in Hard mode deleting a digit snapped to `100` and typing was truncated; the clear icon reset to `min` and had the same problem. Field now owns its text; below-min/empty input is intermediate and committed on focus loss (IME Done clears focus) | `ui/components/InputCard.kt`, new `ui/components/NumFieldInput.kt` | S | P0 | Resolved `0f56a9d` |
+| 52 | Subtraction step titles hardcoded `1.`-`5.`, so a no-regroup lesson read `1., 2., 4.` next to "Step 3 of 3" | `domain/SubtractionModel.kt` | S | P1 | Resolved `a5e7fa4` |
+| 53 | `DrawingView.TensRow` crossed out `bottom.tens + 1` sticks when no ones-trade happened (`i <= subtract`); predicate extracted to `SubtractionDisplayState.isTenStickSubtracted` and tested | `domain/SubtractionDisplayState.kt`, `ui/components/DrawingView.kt` | S | P1 | Resolved `76dbbfb` |
+| 54 | Range change clamped operands into degenerate problems (423-156 -> 9-9 in Easy, 99-99 in Medium) and, because the effect ran against default settings before DataStore emitted, discarded a restored 1-/2-digit problem on every activity recreation. Now waits for the first emission and calls `fitSubtractionToRange` / `fitAdditionToRange` | `ui/MathXRayApp.kt`, `domain/RandomProblem.kt` | S | P1 | Resolved `46be999` |
+| 55 | `UseOfNonLambdaOffsetOverload` lint on the shake offset | `ui/components/InputCard.kt` | S | P2 | Resolved `a334851` |
+
+Note: rows 51-55 above reuse numbers already used by section 16's table (41-55). Treat section-16 numbers as the emulator-walkthrough series and these as the Wave 1 series; new work should continue from #62.
 
 ### Resolved since previous report (2026-04-27 -> 2026-04-28)
 - R8 + resource shrinking enabled on release.
@@ -314,3 +340,23 @@ Captured from a live `android` CLI session driving a Pixel 8 API 34 emulator. St
 | 53 | Add trailing clear icon + clamp feedback to `NumField`                                        | `ui/components/InputCard.kt`                                           | S      | P2       | Resolved |
 | 54 | Haptic on Advance (LongPress on Finish/loop, TextHandleMove on regular advance)               | `ui/components/LessonPanel.kt`                                         | S      | P2       | Resolved |
 | 55 | Equals-bar invisible in dark theme (hardcoded `Slate800` matched dark surface)                | `ui/components/NumericalView.kt`, `ui/components/NumericalViewAdd.kt`  | S      | **P1**   | Resolved |
+
+---
+
+## 17. Next-session resume block (after Wave 1, 2026-09-12)
+
+**State of `main`:** `./gradlew assembleDebug testDebugUnitTest lint` is green. 73 unit tests, 0 failures. Lint: 0 errors, 18 informational issues (see #61). No uncommitted changes. Wave numbering started at Wave 1 in this session; the next session is **Wave 2**.
+
+**What Wave 1 did:** fixed the P0 uneditable `NumField` (0f56a9d), sequential subtraction step titles (a5e7fa4), the extra crossed-out tens stick (76dbbfb), range-change / recreation problem loss (46be999), themed the drawing-view column chrome (1276758), and the offset-lambda lint (a334851).
+
+**Suggested Wave 2 picks, in order:**
+1. **#22 Compose UI tests** (P1, L). The device is shared and emulators are off-limits, so keep it to a handful of `createComposeRule` tests and run them only once: Advance increments the badge; tab switch preserves per-tab step; `NumField` blur commit (#60). `ui-test-junit4` and `ui-test-manifest` are already declared.
+2. **#18 ViewModels with `SavedStateHandle`** (P1, M). `MathXRayApp.kt` still owns seven `rememberSaveable` fields plus the DataStore write lambdas; a `LessonViewModel` per operation would make the range-fit and randomize logic unit-testable without Compose. `lifecycle-viewmodel-compose` is in the catalog but not yet a dependency.
+3. **#32 remaining palette** (P2, M): manipulative fills in `DrawingView*`, `NumericalView*`, `LessonPanel`, `StrikeThrough` (see section 12 for the file list).
+4. Quick wins #56-#59 (docs refresh, About version, duplicate icons, scaffold tests).
+
+**Gotchas for the next session:**
+- Build times on the shared machine ranged from 20 s (warm daemon) to 14 min (cold daemon under load). Run `assembleDebug testDebugUnitTest lint` in one invocation.
+- `NumField` deliberately does not call `onChange` for below-min or empty text; the lesson keeps the previous problem until focus leaves. Do not "fix" this back to per-keystroke clamping.
+- `MathXRayApp` collects settings with `initial = null`; anything keyed on `digitRange` that must not run against defaults should key on `loadedSettings?.digitRange` like the range-fit effect does.
+- Table numbering in section 15/16 collides (see the note under "Resolved in Wave 1"); continue from #62.
