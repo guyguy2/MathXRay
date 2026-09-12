@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
@@ -168,7 +169,7 @@ private fun NumField(
         } else null,
         shape = RoundedCornerShape(12.dp),
         modifier = modifier
-            .offset(x = shake.value.dp)
+            .offset { IntOffset(shake.value.dp.roundToPx(), 0) }
             .focusRequester(focusRequester)
             .onFocusChanged { state ->
                 if (hasFocus && !state.isFocused) commit()
