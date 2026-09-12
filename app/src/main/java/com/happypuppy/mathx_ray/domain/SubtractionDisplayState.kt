@@ -40,3 +40,17 @@ fun subtractionDisplayState(top: Int, bottom: Int, stage: Stage): SubtractionDis
         finalHundreds = finalHundreds,
     )
 }
+
+/** The first original tens stick is the one traded away for ten ones. */
+fun SubtractionDisplayState.isTenStickTraded(index: Int): Boolean = ungroupedOnes && index == 0
+
+/**
+ * Whether the [index]-th original tens stick is crossed out. Only the sticks left after any
+ * trade are subtracted from, and when the tens themselves must be ungrouped the subtraction
+ * is drawn against the ten borrowed sticks instead.
+ */
+fun SubtractionDisplayState.isTenStickSubtracted(index: Int): Boolean {
+    if (!showResult || needsUngroupTens || isTenStickTraded(index)) return false
+    val firstAvailable = if (ungroupedOnes) 1 else 0
+    return index < firstAvailable + bottom.tens
+}

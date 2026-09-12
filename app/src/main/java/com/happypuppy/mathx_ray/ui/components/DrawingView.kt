@@ -45,6 +45,8 @@ import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
+import com.happypuppy.mathx_ray.domain.isTenStickSubtracted
+import com.happypuppy.mathx_ray.domain.isTenStickTraded
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.Blue400
 import com.happypuppy.mathx_ray.ui.theme.Blue600
@@ -101,7 +103,7 @@ fun DrawingView(
                     }
                     if (showTens) {
                         PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
-                            TensRow(t.tens, b.tens, state.ungroupedOnes, state.ungroupedTens, state.showResult, state.needsUngroupTens)
+                            TensRow(state)
                         }
                     }
                     PlaceColumn(stringResource(R.string.label_place_ones), divider = false) {
@@ -175,22 +177,14 @@ private fun HundredBlock(isTraded: Boolean, isSubtracted: Boolean) {
 }
 
 @Composable
-private fun TensRow(
-    total: Int,
-    subtract: Int,
-    ungroupedOnes: Boolean,
-    ungroupedTens: Boolean,
-    showResult: Boolean,
-    needsUngroupTens: Boolean,
-) {
+private fun TensRow(state: SubtractionDisplayState) {
+    val subtract = state.bottom.tens
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (i in 0 until total) {
-            val isTraded = ungroupedOnes && i == 0
-            val isSubtracted = showResult && !isTraded && i <= subtract && !needsUngroupTens
-            TenStick(primary = true, subtracted = isSubtracted, traded = isTraded)
+        for (i in 0 until state.top.tens) {
+            TenStick(primary = true, subtracted = state.isTenStickSubtracted(i), traded = state.isTenStickTraded(i))
         }
         AnimatedVisibility(
-            visible = ungroupedTens,
+            visible = state.ungroupedTens,
             enter = slideInHorizontally(initialOffsetX = { -it }) + fadeIn(),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(start = 2.dp)) {
