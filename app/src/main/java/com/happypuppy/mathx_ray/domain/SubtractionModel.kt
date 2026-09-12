@@ -35,9 +35,10 @@ fun generateSteps(top: Int, bottom: Int, digitRange: DigitRange = DigitRange.Thr
     require(bottom in 0..top) { "bottom must be 0..top ($top), was $bottom" }
     val t = digits(top)
     val b = digits(bottom)
+    var n = 1
     val steps = mutableListOf(
         SubtractionStep(
-            title = "1. Start: $top - $bottom",
+            title = "${n++}. Start: $top - $bottom",
             text = "We draw the top number: ${describeTopNumber(t, digitRange)}. We always start on the right with the Ones!",
             action = "Check the Ones",
             stage = Stage.Start,
@@ -47,14 +48,14 @@ fun generateSteps(top: Int, bottom: Int, digitRange: DigitRange = DigitRange.Thr
     var currentT = t.tens
     if (t.ones < b.ones) {
         steps += SubtractionStep(
-            title = "2. Ones: More on the Floor!",
+            title = "${n++}. Ones: More on the Floor!",
             text = "${t.ones} is smaller than ${b.ones}. We need to go 'next door' to the Tens and ungroup one stick.",
             action = "Ungroup Tens",
             stage = Stage.UngroupOnes,
             kind = StepKind.Regroup,
         )
         steps += SubtractionStep(
-            title = "3. Trade Tens for Ones",
+            title = "${n++}. Trade Tens for Ones",
             text = "Cross out 1 Ten and add 10 dots to the Ones. Now you have ${t.ones + 10} dots. ${t.ones + 10} - ${b.ones} = ${t.ones + 10 - b.ones}.",
             action = "Check the Tens",
             stage = Stage.SubtractOnes,
@@ -63,7 +64,7 @@ fun generateSteps(top: Int, bottom: Int, digitRange: DigitRange = DigitRange.Thr
         currentT -= 1
     } else {
         steps += SubtractionStep(
-            title = "2. Ones: Plenty of Pieces",
+            title = "${n++}. Ones: Plenty of Pieces",
             text = "We have ${t.ones} ones and only need to take away ${b.ones}. ${t.ones} - ${b.ones} = ${t.ones - b.ones}. No ungrouping needed!",
             action = "Check the Tens",
             stage = Stage.SubtractOnes,
@@ -76,14 +77,14 @@ fun generateSteps(top: Int, bottom: Int, digitRange: DigitRange = DigitRange.Thr
     }
     if (currentT < b.tens) {
         steps += SubtractionStep(
-            title = "4. Tens: More on the Floor?",
+            title = "${n++}. Tens: More on the Floor?",
             text = "$currentT tens is not enough to take away ${b.tens}. Go to the Hundreds!",
             action = "Ungroup Hundreds",
             stage = Stage.UngroupTens,
             kind = StepKind.Regroup,
         )
         steps += SubtractionStep(
-            title = "5. Trade Hundreds for Tens",
+            title = "${n++}. Trade Hundreds for Tens",
             text = "Cross out 1 Hundred and add 10 sticks to the Tens place. Now you have ${currentT + 10} tens. ${currentT + 10} - ${b.tens} = ${currentT + 10 - b.tens}.",
             action = "Finish Subtraction",
             stage = Stage.Finish,
@@ -91,7 +92,7 @@ fun generateSteps(top: Int, bottom: Int, digitRange: DigitRange = DigitRange.Thr
         )
     } else {
         steps += SubtractionStep(
-            title = "4. Tens: Plenty of Pieces",
+            title = "${n++}. Tens: Plenty of Pieces",
             text = "We have enough tens to subtract ${b.tens}. $currentT - ${b.tens} = ${currentT - b.tens}.",
             action = "Finish Subtraction",
             stage = Stage.Finish,

@@ -1,6 +1,7 @@
 package com.happypuppy.mathx_ray.domain
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SubtractionModelTest {
@@ -107,5 +108,22 @@ class SubtractionModelTest {
     @Test fun `finish step always last`() {
         val steps = generateSteps(423, 156)
         assertEquals(Stage.Finish, steps.last().stage)
+    }
+
+    // Regression: titles were hardcoded "1." .. "5.", so a no-regroup lesson read 1, 2, 4.
+    @Test fun `step titles are numbered sequentially`() {
+        for ((top, bottom) in listOf(555 to 111, 423 to 117, 500 to 270, 312 to 194)) {
+            val steps = generateSteps(top, bottom)
+            steps.forEachIndexed { i, step ->
+                assertTrue("$top-$bottom step $i: ${step.title}", step.title.startsWith("${i + 1}. "))
+            }
+        }
+    }
+
+    @Test fun `one digit lesson titles are numbered sequentially`() {
+        val steps = generateSteps(9, 4, DigitRange.One)
+        assertEquals(2, steps.size)
+        assertTrue(steps[0].title.startsWith("1. "))
+        assertTrue(steps[1].title.startsWith("2. "))
     }
 }
