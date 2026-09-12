@@ -52,8 +52,6 @@ import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import com.happypuppy.mathx_ray.ui.theme.PlaceColumnLabel
 import com.happypuppy.mathx_ray.ui.theme.Orange500
 import com.happypuppy.mathx_ray.ui.theme.Orange700
-import com.happypuppy.mathx_ray.ui.theme.Slate200
-import com.happypuppy.mathx_ray.ui.theme.Slate400
 
 @Composable
 fun DrawingViewAdd(
@@ -127,7 +125,7 @@ private fun PlaceColumn(label: String, divider: Boolean, content: @Composable ()
             Text(
                 label,
                 style = PlaceColumnLabel,
-                color = Slate400,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(bottom = 4.dp),
             )
             content()
@@ -137,7 +135,7 @@ private fun PlaceColumn(label: String, divider: Boolean, content: @Composable ()
                 modifier = Modifier
                     .width(2.dp)
                     .fillMaxHeight()
-                    .background(Slate200),
+                    .background(MaterialTheme.colorScheme.outline),
             )
         }
     }
