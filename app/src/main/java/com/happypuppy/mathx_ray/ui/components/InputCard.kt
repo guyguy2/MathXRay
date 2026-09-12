@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -22,15 +23,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -96,6 +103,8 @@ private fun NumField(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
     var clampPulse by remember { mutableIntStateOf(0) }
     val shake = remember { Animatable(0f) }
     LaunchedEffect(clampPulse) {
@@ -104,31 +113,50 @@ private fun NumField(
             shake.animateTo(target, animationSpec = tween(durationMillis = 50))
         }
     }
+    // The field owns its text so the user can delete and retype without every intermediate
+    // keystroke being clamped up to `min`. External value changes (Random, range change,
+    // parent clamping) re-sync the text.
+    var text by remember { mutableStateOf(value.toString()) }
+    var hasFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(value) {
+        if (text.toIntOrNull() != value) text = value.toString()
+    }
+    val shakeAndBuzz = {
+        clampPulse++
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+    }
+    val commit = {
+        val committed = commitNumFieldInput(text, min, max, fallback = value)
+        val typed = text.toIntOrNull()
+        if (typed != null && typed != committed) shakeAndBuzz()
+        text = committed.toString()
+        if (committed != value) onChange(committed)
+    }
     OutlinedTextField(
-        value = value.toString(),
+        value = text,
         onValueChange = { s ->
-            val raw = s.filter { it.isDigit() }.take(3).toIntOrNull() ?: 0
-            val clamped = raw.coerceIn(min, max)
-            if (clamped != raw) {
-                clampPulse++
-                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            }
-            onChange(clamped)
+            val edit = sanitizeNumFieldInput(s, min, max)
+            if (edit.clamped) shakeAndBuzz()
+            text = edit.text
+            if (edit.value != null && edit.value != value) onChange(edit.value)
         },
         label = { Text(label) },
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
         textStyle = MaterialTheme.typography.headlineMedium.copy(
             fontFamily = FontFamily.Monospace,
             fontWeight = FontWeight.Black,
             fontSize = 22.sp,
             textAlign = TextAlign.Center,
         ),
-        trailingIcon = if (value > min) {
+        trailingIcon = if (text.isNotEmpty()) {
             {
                 IconButton(onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onChange(min)
+                    text = ""
+                    // Keep focus in the field so losing it later commits (or restores) a value.
+                    focusRequester.requestFocus()
                 }) {
                     Icon(
                         Icons.Rounded.Close,
@@ -139,7 +167,13 @@ private fun NumField(
             }
         } else null,
         shape = RoundedCornerShape(12.dp),
-        modifier = modifier.offset(x = shake.value.dp),
+        modifier = modifier
+            .offset(x = shake.value.dp)
+            .focusRequester(focusRequester)
+            .onFocusChanged { state ->
+                if (hasFocus && !state.isFocused) commit()
+                hasFocus = state.isFocused
+            },
     )
 }
 
