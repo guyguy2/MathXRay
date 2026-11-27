@@ -20,7 +20,10 @@ import androidx.compose.ui.platform.LocalView
 import android.graphics.Color as AndroidColor
 
 // Same values as androidx.activity's default navigation bar scrims for enableEdgeToEdge().
-// Plain ints, not Color.argb(), so loading this file stays safe in JVM unit tests.
+// These are const val ints, which the compiler inlines at use sites, so this file's static
+// initializer never calls android.graphics.Color.argb(). That call throws "not mocked" in JVM
+// unit tests, and the tests load this file to read the color schemes. Do not turn these into
+// non-const vals built with Color.argb().
 private const val NavigationBarLightScrim = 0xE6FFFFFF.toInt()
 private const val NavigationBarDarkScrim = 0x801B1B1B.toInt()
 
