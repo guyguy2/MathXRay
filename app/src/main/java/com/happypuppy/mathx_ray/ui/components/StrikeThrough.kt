@@ -14,7 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.Text
 import com.happypuppy.mathx_ray.R
-import com.happypuppy.mathx_ray.ui.theme.Red500
+import com.happypuppy.mathx_ray.ui.theme.LocalExtendedColors
 import kotlin.math.hypot
 
 @Composable
@@ -23,7 +23,7 @@ fun StrikeThroughText(
     style: TextStyle,
     color: Color,
     modifier: Modifier = Modifier,
-    strikeColor: Color = Red500,
+    strikeColor: Color = LocalExtendedColors.current.digitStrike,
 ) {
     val description = stringResource(R.string.a11y_crossed_out_digit, text)
     Box(

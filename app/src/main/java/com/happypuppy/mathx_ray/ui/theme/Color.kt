@@ -24,6 +24,7 @@ val Blue600 = Color(0xFF2563EB)
 val Red400 = Color(0xFFF87171)
 val Red500 = Color(0xFFEF4444)
 val Red600 = Color(0xFFDC2626)
+internal val Red900 = Color(0xFF7F1D1D)
 
 val Slate50 = Color(0xFFF8FAFC)
 val Slate100 = Color(0xFFF1F5F9)

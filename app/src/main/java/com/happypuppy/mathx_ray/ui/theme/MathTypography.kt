@@ -10,6 +10,8 @@ val BigDigit = TextStyle(
     fontFamily = FontFamily.Monospace,
     fontWeight = FontWeight.Black,
     fontSize = 36.sp,
+    lineHeight = 42.sp,
+    fontFeatureSettings = "tnum",
     textAlign = TextAlign.Center,
 )
 
@@ -17,12 +19,19 @@ val SmallLabel = TextStyle(
     fontFamily = FontFamily.Monospace,
     fontWeight = FontWeight.Bold,
     fontSize = 14.sp,
+    lineHeight = 18.sp,
+    fontFeatureSettings = "tnum",
     textAlign = TextAlign.Center,
 )
 
+internal val MathOperator = BigDigit.copy(fontSize = 28.sp, lineHeight = 34.sp)
+
+internal val MathInput = BigDigit.copy(fontSize = 22.sp, lineHeight = 28.sp)
+
 val PlaceColumnLabel = TextStyle(
-    fontSize = 9.sp,
+    fontSize = 12.sp,
+    lineHeight = 16.sp,
     fontWeight = FontWeight.Bold,
     textAlign = TextAlign.Center,
-    letterSpacing = 1.sp,
+    letterSpacing = 0.3.sp,
 )
