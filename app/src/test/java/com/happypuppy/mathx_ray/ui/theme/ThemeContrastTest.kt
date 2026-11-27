@@ -6,14 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * WCAG AA 4.5:1 for normal-size text on the static (non-dynamic) color schemes. With dynamic color
- * on, the roles come from the wallpaper palette and are the platform's responsibility.
- *
- * This is not a full-scheme audit. The 4.5:1 guard covers only the pairs in assertTextPairs:
- * onTertiary on tertiary, error on surface and background, and onError on error. Other known
- * failing pairs are pinned separately below so they cannot get worse.
- */
+/** WCAG AA contrast checks for selected pairs in the static light and dark schemes. */
 class ThemeContrastTest {
 
     private val minTextRatio = 4.5
@@ -24,6 +17,10 @@ class ThemeContrastTest {
     }
 
     private fun assertTextPairs(name: String, scheme: ColorScheme) {
+        // Advance button and lesson header text.
+        assertText("$name onPrimary on primary", scheme.onPrimary, scheme.primary)
+        assertText("$name onSurfaceVariant on surfaceVariant", scheme.onSurfaceVariant, scheme.surfaceVariant)
+        assertText("$name onSecondary on secondary", scheme.onSecondary, scheme.secondary)
         // Regroup step button label.
         assertText("$name onTertiary on tertiary", scheme.onTertiary, scheme.tertiary)
         // Lesson warning text and icon are drawn on the lesson Card (surface).
@@ -32,26 +29,11 @@ class ThemeContrastTest {
         assertText("$name onError on error", scheme.onError, scheme.error)
     }
 
-    // Known failures, NOT covered by the 4.5:1 guard above. They are left for the owner to decide
-    // (the colors are intentionally unchanged here). Each is pinned at its current ratio so it
-    // cannot get worse. Once a pair is fixed, move it into assertTextPairs and delete its entry.
-    //   dark onPrimary on primary: the main Advance button label
-    //   light onSurfaceVariant on surfaceVariant: the lesson panel bottom box
-    //   light onSecondary on secondary: no text is drawn on secondary today
-    private fun assertNotWorse(label: String, foreground: Color, background: Color, current: Double) {
-        val ratio = contrastRatio(foreground, background)
-        assertTrue("$label dropped to %.2f:1, was about $current:1".format(ratio), ratio >= current - 0.005)
-    }
-
-    @Test fun `known failing pairs do not get worse`() {
-        assertNotWorse("dark onPrimary on primary", DarkColorScheme.onPrimary, DarkColorScheme.primary, 4.47)
-        assertNotWorse(
-            "light onSurfaceVariant on surfaceVariant",
-            LightColorScheme.onSurfaceVariant,
-            LightColorScheme.surfaceVariant,
-            4.34,
-        )
-        assertNotWorse("light onSecondary on secondary", LightColorScheme.onSecondary, LightColorScheme.secondary, 2.54)
+    @Test fun `Finish header icon meets 3 to 1 in both schemes`() {
+        for ((name, scheme) in listOf("light" to LightColorScheme, "dark" to DarkColorScheme)) {
+            val ratio = contrastRatio(Emerald300, scheme.primary)
+            assertTrue("$name Finish header icon contrast is %.2f:1, needs >= 3:1".format(ratio), ratio >= 3.0)
+        }
     }
 
     @Test fun `light scheme text pairs meet 4_5 to 1`() = assertTextPairs("light", LightColorScheme)

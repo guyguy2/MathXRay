@@ -33,7 +33,7 @@ internal val LightColorScheme = lightColorScheme(
     primaryContainer = Indigo100,
     onPrimaryContainer = Indigo700,
     secondary = Emerald500,
-    onSecondary = Color.White,
+    onSecondary = Slate900,
     tertiary = Orange700,
     onTertiary = Color.White,
     background = Slate50,
@@ -41,14 +41,14 @@ internal val LightColorScheme = lightColorScheme(
     surface = Color.White,
     onSurface = Slate800,
     surfaceVariant = Slate100,
-    onSurfaceVariant = Slate500,
+    onSurfaceVariant = LightOnSurfaceVariantSlate,
     outline = Slate200,
     error = Red600,
     onError = Color.White,
 )
 
 internal val DarkColorScheme = darkColorScheme(
-    primary = Indigo500,
+    primary = DarkPrimaryIndigo,
     onPrimary = Color.White,
     primaryContainer = Indigo700,
     onPrimaryContainer = Indigo100,
