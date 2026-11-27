@@ -39,11 +39,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.happypuppy.mathx_ray.BuildConfig
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.ThemeMode
-
-private const val APP_VERSION = "1.0.0"
 
 @Composable
 private fun ThemeMode.label(): String = when (this) {
@@ -151,7 +150,7 @@ fun SettingsScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.app_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.settings_about_version, APP_VERSION), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(stringResource(R.string.settings_about_tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
