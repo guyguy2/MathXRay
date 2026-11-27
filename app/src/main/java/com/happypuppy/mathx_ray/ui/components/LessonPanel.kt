@@ -55,11 +55,12 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
-import com.happypuppy.mathx_ray.domain.AdditionStage
 import com.happypuppy.mathx_ray.domain.AdditionStep
+import com.happypuppy.mathx_ray.domain.LessonAction
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.StepKind
 import com.happypuppy.mathx_ray.domain.SubtractionStep
+import com.happypuppy.mathx_ray.domain.generateSteps
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.rounded.Done
@@ -75,8 +76,7 @@ fun LessonPanel(
     modifier: Modifier = Modifier,
 ) {
     LessonPanelImpl(
-        title = step.title,
-        text = step.text,
+        copy = step.instruction.localizedCopy(),
         action = step.action,
         kind = step.kind,
         showWarning = step.stage == Stage.UngroupOnes,
@@ -97,8 +97,7 @@ fun LessonPanel(
     modifier: Modifier = Modifier,
 ) {
     LessonPanelImpl(
-        title = step.title,
-        text = step.text,
+        copy = step.instruction.localizedCopy(),
         action = step.action,
         kind = step.kind,
         showWarning = false,
@@ -112,9 +111,8 @@ fun LessonPanel(
 
 @Composable
 private fun LessonPanelImpl(
-    title: String,
-    text: String,
-    action: String,
+    copy: LessonCopy,
+    action: LessonAction,
     kind: StepKind,
     showWarning: Boolean,
     warningText: String,
@@ -174,7 +172,7 @@ private fun LessonPanelImpl(
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
-                        title,
+                        stringResource(R.string.lesson_numbered_title, stepIndex + 1, copy.title),
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimary,
@@ -187,7 +185,7 @@ private fun LessonPanelImpl(
                         .semantics { hideFromAccessibility() },
                 ) {
                     Text(
-                        "${stepIndex + 1}/$totalSteps",
+                        stringResource(R.string.lesson_step_count, stepIndex + 1, totalSteps),
                         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
@@ -226,7 +224,7 @@ private fun LessonPanelImpl(
                     }
                 }
                 Text(
-                    "\"$text\"",
+                    stringResource(R.string.lesson_quoted_explanation, copy.explanation),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontStyle = FontStyle.Italic),
                     color = MaterialTheme.colorScheme.onSurface,
@@ -248,7 +246,7 @@ private fun LessonPanelImpl(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        if (isLast) stringResource(R.string.lesson_start_over) else action,
+                        if (isLast) stringResource(R.string.lesson_start_over) else action.localizedLabel(),
                         style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                         color = buttonContent,
                     )
@@ -278,13 +276,7 @@ private fun finishHeaderIconTint(colors: ColorScheme): Color {
 private fun LessonPanelPreview() {
     MathXRayTheme(dynamicColor = false) {
         LessonPanel(
-            step = SubtractionStep(
-                title = "2. Ones: More on the Floor!",
-                text = "3 is smaller than 6. We need to go 'next door' to the Tens and ungroup one stick.",
-                action = "Ungroup Tens",
-                stage = Stage.UngroupOnes,
-                kind = StepKind.Regroup,
-            ),
+            step = generateSteps(423, 156)[1],
             stepIndex = 1,
             totalSteps = 5,
             onAdvance = {},

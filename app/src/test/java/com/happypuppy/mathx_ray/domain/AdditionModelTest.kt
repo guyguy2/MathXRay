@@ -23,6 +23,12 @@ class AdditionModelTest {
     @Test fun `addition is always five steps - chain carry`() {
         val steps = generateAdditionSteps(999, 1)
         assertEquals(5, steps.size)
+        assertEquals(AdditionInstruction.Column(AdditionInstruction.Column.Place.Ones, 9, 1), steps[1].instruction)
+        assertEquals(AdditionInstruction.Column(AdditionInstruction.Column.Place.Tens, 9, 0, 1), steps[2].instruction)
+        assertEquals(
+            AdditionInstruction.Column(AdditionInstruction.Column.Place.Hundreds, 9, 0, 1), steps[3].instruction,
+        )
+        assertEquals(AdditionInstruction.Finish(999, 1), steps[4].instruction)
     }
 
     @Test fun `addition is always five steps - sum at or above 1000`() {

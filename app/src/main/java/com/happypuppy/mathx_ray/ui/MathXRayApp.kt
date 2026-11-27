@@ -165,7 +165,9 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
                     TopAppBar(
                         title = {
                             Text(
-                                text = "${stringResource(R.string.app_title)} · $tabName",
+                                text = stringResource(
+                                    R.string.app_tab_title, stringResource(R.string.app_title), tabName,
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1,
                             )
