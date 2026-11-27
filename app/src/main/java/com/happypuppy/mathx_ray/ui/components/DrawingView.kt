@@ -264,6 +264,8 @@ private fun StrikeBar(color: Color) {
 }
 
 @Preview(showBackground = true, widthDp = 420, heightDp = 500)
+@Preview(name = "font scale 2.0", showBackground = true, fontScale = 2f, widthDp = 420)
+@Preview(name = "landscape phone", showBackground = true, device = "spec:width=891dp,height=411dp")
 @Composable
 private fun DrawingViewPreview() {
     MathXRayTheme(dynamicColor = false) {

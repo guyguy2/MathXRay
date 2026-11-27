@@ -137,6 +137,8 @@ private fun Slot(width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui
 }
 
 @Preview(showBackground = true, widthDp = 480, heightDp = 520)
+@Preview(name = "font scale 2.0", showBackground = true, fontScale = 2f, widthDp = 480)
+@Preview(name = "landscape phone", showBackground = true, device = "spec:width=891dp,height=411dp")
 @Composable
 private fun NumericalViewAddPreview() {
     MathXRayTheme(dynamicColor = false) {
