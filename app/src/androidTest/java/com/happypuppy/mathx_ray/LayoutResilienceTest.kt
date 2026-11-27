@@ -24,7 +24,7 @@ import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
@@ -76,13 +76,13 @@ class LayoutResilienceTest {
     private val portraitPhone = DpSize(411.dp, 900.dp)
 
     @Composable
-    private fun withFontScale(scale: Float, content: @Composable () -> Unit) {
+    private fun WithFontScale(scale: Float, content: @Composable () -> Unit) {
         val d = LocalDensity.current
         CompositionLocalProvider(LocalDensity provides Density(d.density, scale)) { content() }
     }
 
     @Composable
-    private fun withWindowSize(size: DpSize, content: @Composable () -> Unit) {
+    private fun WithWindowSize(size: DpSize, content: @Composable () -> Unit) {
         val configuration = Configuration(LocalConfiguration.current).apply {
             screenWidthDp = size.width.value.toInt()
             screenHeightDp = size.height.value.toInt()
@@ -95,8 +95,8 @@ class LayoutResilienceTest {
     private fun setSubtraction(size: DpSize, step: Int = 0) {
         rule.setContent {
             MathXRayTheme(dynamicColor = false) {
-                withFontScale(fontScale) {
-                    withWindowSize(size) {
+                WithFontScale(fontScale) {
+                    WithWindowSize(size) {
                         SubtractionScreen(
                             wide = size.width >= 600.dp,
                             topInput = 423, bottomInput = 156, digitRange = DigitRange.Three, step = step,
@@ -111,7 +111,7 @@ class LayoutResilienceTest {
     private fun setAddition(size: DpSize) {
         rule.setContent {
             MathXRayTheme(dynamicColor = false) {
-                withWindowSize(size) {
+                WithWindowSize(size) {
                     AdditionScreen(
                         wide = size.width >= 600.dp,
                         topInput = 256, bottomInput = 378, digitRange = DigitRange.Three, step = 0,
@@ -167,7 +167,7 @@ class LayoutResilienceTest {
     private var variant by mutableIntStateOf(0)
 
     private fun setScaled(content: @Composable () -> Unit) {
-        rule.setContent { MathXRayTheme(dynamicColor = false) { withFontScale(fontScale, content) } }
+        rule.setContent { MathXRayTheme(dynamicColor = false) { WithFontScale(fontScale, content) } }
     }
 
     private fun show(scale: Float, v: Int = 0) {
@@ -253,7 +253,7 @@ class LayoutResilienceTest {
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowSize)) {
                 DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
-                    withWindowSize(windowSize) {
+                    WithWindowSize(windowSize) {
                         MathXRayTheme(dynamicColor = false) {
                             Box(Modifier.width(contentWidth)) {
                                 AdditionScreen(

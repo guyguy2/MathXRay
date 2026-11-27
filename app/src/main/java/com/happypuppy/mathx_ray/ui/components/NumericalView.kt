@@ -93,19 +93,36 @@ fun NumericalView(
                 modifier = Modifier.align(Alignment.Center).padding(top = 18.dp),
                 horizontalAlignment = Alignment.End,
             ) {
+                val onesSubtracted = stage != Stage.Start &&
+                    stage != Stage.UngroupOnes &&
+                    stage != Stage.UngroupHundredsForOnes
                 Row(horizontalArrangement = Arrangement.End) {
                     Slot(slot) { if (state.ungroupedTens) Text((t.hundreds - 1).toString(), style = SmallLabel, color = carryColor) }
-                    Slot(slot) { if (state.ungroupedTens) Text((state.currentTens + 10).toString(), style = SmallLabel, color = carryColor) }
+                    Slot(slot) {
+                        when {
+                            state.acrossZero && state.ungroupedOnes -> Text("9", style = SmallLabel, color = carryColor)
+                            !state.acrossZero && state.ungroupedTens -> Text((state.currentTens + 10).toString(), style = SmallLabel, color = carryColor)
+                        }
+                    }
                     Slot(slot) {}
                 }
                 Row(horizontalArrangement = Arrangement.End) {
                     Slot(slot) {}
                     Slot(slot) {
-                        if (state.ungroupedOnes) {
-                            if (state.needsUngroupTens && stage == Stage.Finish) {
-                                StrikeThroughText((t.tens - 1).toString(), SmallLabel, carryColor)
-                            } else {
-                                Text((t.tens - 1).toString(), style = SmallLabel, color = carryColor)
+                        when {
+                            state.acrossZero && state.ungroupedTens -> {
+                                if (state.ungroupedOnes) {
+                                    StrikeThroughText("10", SmallLabel, carryColor)
+                                } else {
+                                    Text("10", style = SmallLabel, color = carryColor)
+                                }
+                            }
+                            !state.acrossZero && state.ungroupedOnes -> {
+                                if (state.needsUngroupTens && stage == Stage.Finish) {
+                                    StrikeThroughText((t.tens - 1).toString(), SmallLabel, carryColor)
+                                } else {
+                                    Text((t.tens - 1).toString(), style = SmallLabel, color = carryColor)
+                                }
                             }
                         }
                     }
@@ -120,8 +137,11 @@ fun NumericalView(
                     }
                     Slot(slot, 52.dp) {
                         if (topInput >= 10) {
-                            if (state.ungroupedOnes) StrikeThroughText(t.tens.toString(), BigDigit, onBg)
-                            else Text(t.tens.toString(), style = BigDigit, color = onBg)
+                            if (state.ungroupedOnes || (state.acrossZero && state.ungroupedTens)) {
+                                StrikeThroughText(t.tens.toString(), BigDigit, onBg)
+                            } else {
+                                Text(t.tens.toString(), style = BigDigit, color = onBg)
+                            }
                         }
                     }
                     Slot(slot, 52.dp) {
@@ -159,7 +179,7 @@ fun NumericalView(
                         }
                     }
                     Slot(slot, 52.dp) {
-                        if (stage != Stage.Start && stage != Stage.UngroupOnes) {
+                        if (onesSubtracted) {
                             Text(state.finalOnes.toString(), style = BigDigit, color = primary)
                         } else {
                             EmptyDigitSlot()

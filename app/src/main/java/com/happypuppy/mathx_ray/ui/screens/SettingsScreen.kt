@@ -11,11 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Calculate
@@ -43,11 +43,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.BuildConfig
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.ThemeMode
+import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
+import com.happypuppy.mathx_ray.ui.theme.PracticeRangeCaption
 
 @Composable
 private fun ThemeMode.label(): String = when (this) {
@@ -80,13 +81,18 @@ fun SettingsScreen(
     digitRange: DigitRange,
     onDigitRangeChange: (DigitRange) -> Unit,
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    Box(
+        modifier = Modifier.fillMaxSize(),
+        contentAlignment = Alignment.TopCenter,
     ) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
         SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
             SettingsChoiceGroup(
                 label = stringResource(R.string.settings_label_theme),
@@ -121,7 +127,7 @@ fun SettingsScreen(
                     )
                     Text(
                         range.caption(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        style = PracticeRangeCaption,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = textAlign,
                     )
@@ -140,7 +146,7 @@ fun SettingsScreen(
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(10.dp)),
+                        .background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.small),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -165,6 +171,7 @@ fun SettingsScreen(
                 body = stringResource(R.string.settings_about_licenses_body),
             )
         }
+        }
     }
 }
 
@@ -180,9 +187,9 @@ private fun AboutEntry(title: String, body: String) {
 private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Supporting),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(

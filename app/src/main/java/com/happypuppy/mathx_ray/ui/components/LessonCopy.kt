@@ -1,6 +1,7 @@
 package com.happypuppy.mathx_ray.ui.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.AdditionInstruction
@@ -15,12 +16,13 @@ internal data class LessonCopy(val title: String, val explanation: String)
 internal fun SubtractionInstruction.localizedCopy(): LessonCopy = when (this) {
     is SubtractionInstruction.Start -> {
         val digits = topDigits
+        val hundreds = pluralStringResource(R.plurals.lesson_count_hundreds, digits.hundreds, digits.hundreds)
+        val tens = pluralStringResource(R.plurals.lesson_count_tens, digits.tens, digits.tens)
+        val ones = pluralStringResource(R.plurals.lesson_count_ones, digits.ones, digits.ones)
         val explanation = when (range) {
-            DigitRange.One -> stringResource(R.string.lesson_sub_start_one, digits.ones)
-            DigitRange.Two -> stringResource(R.string.lesson_sub_start_two, digits.tens, digits.ones)
-            DigitRange.Three -> stringResource(
-                R.string.lesson_sub_start_three, digits.hundreds, digits.tens, digits.ones,
-            )
+            DigitRange.One -> stringResource(R.string.lesson_sub_start_one, ones)
+            DigitRange.Two -> stringResource(R.string.lesson_sub_start_two, tens, ones)
+            DigitRange.Three -> stringResource(R.string.lesson_sub_start_three, hundreds, tens, ones)
         }
         LessonCopy(stringResource(R.string.lesson_sub_start_title, top, bottom), explanation)
     }
@@ -28,19 +30,49 @@ internal fun SubtractionInstruction.localizedCopy(): LessonCopy = when (this) {
         stringResource(R.string.lesson_sub_need_ones_title),
         stringResource(R.string.lesson_sub_need_ones, available, removed),
     )
-    is SubtractionInstruction.SubtractOnes -> {
-        val title = if (regrouped) R.string.lesson_sub_trade_tens_title else R.string.lesson_sub_enough_ones_title
-        val explanation = if (regrouped) R.string.lesson_sub_trade_tens else R.string.lesson_sub_enough_ones
-        LessonCopy(stringResource(title), stringResource(explanation, available, removed, remainder))
-    }
-    is SubtractionInstruction.NeedTens -> LessonCopy(
-        stringResource(R.string.lesson_sub_need_tens_title),
-        stringResource(R.string.lesson_sub_need_tens, available, removed),
+    is SubtractionInstruction.NeedOnesAcrossZero -> LessonCopy(
+        stringResource(R.string.lesson_sub_need_ones_zero_title),
+        stringResource(R.string.lesson_sub_need_ones_zero, available, removed),
     )
+    is SubtractionInstruction.TradeHundredsForOnes -> LessonCopy(
+        stringResource(R.string.lesson_sub_trade_hundreds_for_ones_title),
+        stringResource(R.string.lesson_sub_trade_hundreds_for_ones),
+    )
+    is SubtractionInstruction.SubtractOnes -> {
+        if (regrouped) {
+            val dots = pluralStringResource(R.plurals.lesson_count_dots, available, available)
+            LessonCopy(
+                stringResource(R.string.lesson_sub_trade_tens_title),
+                stringResource(R.string.lesson_sub_trade_tens, dots, available, removed, remainder),
+            )
+        } else {
+            val ones = pluralStringResource(R.plurals.lesson_count_ones_lower, available, available)
+            LessonCopy(
+                stringResource(R.string.lesson_sub_enough_ones_title),
+                stringResource(R.string.lesson_sub_enough_ones, ones, available, removed, remainder),
+            )
+        }
+    }
+    is SubtractionInstruction.NeedTens -> {
+        val tens = pluralStringResource(R.plurals.lesson_count_tens_lower, available, available)
+        LessonCopy(
+            stringResource(R.string.lesson_sub_need_tens_title),
+            stringResource(R.string.lesson_sub_need_tens, tens, removed),
+        )
+    }
     is SubtractionInstruction.SubtractTens -> {
-        val title = if (regrouped) R.string.lesson_sub_trade_hundreds_title else R.string.lesson_sub_enough_tens_title
-        val explanation = if (regrouped) R.string.lesson_sub_trade_hundreds else R.string.lesson_sub_enough_tens
-        LessonCopy(stringResource(title), stringResource(explanation, available, removed, remainder))
+        if (regrouped) {
+            val tens = pluralStringResource(R.plurals.lesson_count_tens_lower, available, available)
+            LessonCopy(
+                stringResource(R.string.lesson_sub_trade_hundreds_title),
+                stringResource(R.string.lesson_sub_trade_hundreds, tens, available, removed, remainder),
+            )
+        } else {
+            LessonCopy(
+                stringResource(R.string.lesson_sub_enough_tens_title),
+                stringResource(R.string.lesson_sub_enough_tens, available, removed, remainder),
+            )
+        }
     }
 }
 

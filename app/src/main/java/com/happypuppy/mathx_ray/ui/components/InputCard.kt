@@ -1,6 +1,7 @@
 package com.happypuppy.mathx_ray.ui.components
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -40,6 +41,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
 import com.happypuppy.mathx_ray.ui.theme.MathInput
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
@@ -103,13 +105,18 @@ private fun NumField(
     val haptics = LocalHapticFeedback.current
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
+    val reducedMotion = LocalReducedMotion.current
     var clampPulse by remember { mutableIntStateOf(0) }
     val shake = remember { Animatable(0f) }
-    LaunchedEffect(clampPulse) {
-        if (clampPulse == 0) return@LaunchedEffect
-        listOf(8f, -8f, 6f, -6f, 0f).forEach { target ->
-            shake.animateTo(target, animationSpec = tween(durationMillis = 50))
+    LaunchedEffect(clampPulse, reducedMotion) {
+        if (clampPulse == 0 || reducedMotion) {
+            shake.snapTo(0f)
+            return@LaunchedEffect
         }
+        listOf(8f, -8f, 6f, -6f).forEach { target ->
+            shake.animateTo(target, animationSpec = tween(durationMillis = 45))
+        }
+        shake.animateTo(0f, animationSpec = spring(dampingRatio = 0.45f, stiffness = 900f))
     }
     // The field owns its text so the user can delete and retype without every intermediate
     // keystroke being clamped up to `min`. External value changes (Random, range change,

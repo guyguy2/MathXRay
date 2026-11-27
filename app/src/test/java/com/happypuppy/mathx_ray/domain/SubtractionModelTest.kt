@@ -124,4 +124,37 @@ class SubtractionModelTest {
         assertEquals(SubtractionInstruction.SubtractOnes(9, 4, regrouped = false), steps[1].instruction)
         assertEquals(Stage.Finish, steps[1].stage)
     }
+
+    @Test fun `subtraction across zero regroups hundreds then tens without negative values`() {
+        val steps = generateSteps(403, 156)
+        assertEquals(5, steps.size)
+        assertEquals(Stage.Start, steps[0].stage)
+        assertEquals(Stage.UngroupOnes, steps[1].stage)
+        assertEquals(SubtractionInstruction.NeedOnesAcrossZero(3, 6), steps[1].instruction)
+        assertEquals(LessonAction.UngroupHundreds, steps[1].action)
+
+        assertEquals(Stage.UngroupHundredsForOnes, steps[2].stage)
+        assertEquals(SubtractionInstruction.TradeHundredsForOnes, steps[2].instruction)
+        assertEquals(LessonAction.UngroupTens, steps[2].action)
+
+        assertEquals(Stage.SubtractOnes, steps[3].stage)
+        assertEquals(SubtractionInstruction.SubtractOnes(13, 6, regrouped = true), steps[3].instruction)
+        assertEquals(LessonAction.CheckTens, steps[3].action)
+
+        assertEquals(Stage.Finish, steps[4].stage)
+        assertEquals(SubtractionInstruction.SubtractTens(9, 5, regrouped = false), steps[4].instruction)
+        assertEquals(LessonAction.FinishSubtraction, steps[4].action)
+    }
+
+    @Test fun `subtraction across zero works for 100 minus 1 and 300 minus 199`() {
+        for ((top, bottom) in listOf(100 to 1, 300 to 199, 502 to 208)) {
+            val steps = generateSteps(top, bottom)
+            assertEquals("$top - $bottom step count", 5, steps.size)
+            assertEquals(Stage.UngroupHundredsForOnes, steps[2].stage)
+            assertEquals(
+                SubtractionInstruction.SubtractTens(9, digits(bottom).tens, regrouped = false),
+                steps[4].instruction,
+            )
+        }
+    }
 }

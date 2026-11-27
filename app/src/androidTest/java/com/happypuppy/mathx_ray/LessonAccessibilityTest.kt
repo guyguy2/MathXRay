@@ -109,6 +109,48 @@ class LessonAccessibilityTest {
     }
 
     @Test
+    fun subtractionAcrossZeroShowsTenThenNineAndSupportsBackAndDots() {
+        var step by mutableIntStateOf(0)
+        val steps = generateSteps(403, 156)
+        rule.setContent {
+            MathXRayTheme(dynamicColor = false) {
+                val stage = steps[step].stage
+                val state = subtractionDisplayState(403, 156, stage)
+                Column {
+                    NumericalView(state, stage, 403, 156)
+                    DrawingView(state, stage, DigitRange.Three)
+                    LessonPanel(
+                        step = steps[step],
+                        stepIndex = step,
+                        totalSteps = steps.size,
+                        onAdvance = { if (step < steps.lastIndex) step++ else step = 0 },
+                        onBack = { if (step > 0) step-- },
+                        onSelectStep = { step = it },
+                    )
+                }
+            }
+        }
+
+        rule.onNodeWithText("Check the Ones").performClick()
+        rule.onNodeWithText("2. Ones: Zero Next Door!").assertExists()
+        rule.onNodeWithText("Ungroup Hundreds").performClick()
+        rule.onNodeWithContentDescription("Tens: 0 crossed out, 10 written.", substring = true).assertExists()
+        rule.onNodeWithText("-1", useUnmergedTree = true).assertDoesNotExist()
+
+        rule.onNodeWithText("Ungroup Tens").performClick()
+        rule.onNodeWithContentDescription("Tens: 10 crossed out, 9 written.", substring = true).assertExists()
+        rule.onNodeWithText("-1", useUnmergedTree = true).assertDoesNotExist()
+
+        rule.onNodeWithContentDescription("Previous step").performClick()
+        rule.onNodeWithText("3. Trade Hundreds for Tens").assertExists()
+
+        rule.onNodeWithContentDescription("Go to step 5 of 5").performClick()
+        rule.onNodeWithContentDescription("Answer: 247.", substring = true).assertExists()
+        rule.onNodeWithContentDescription("1 ten traded away.", substring = true).assertExists()
+        rule.onNodeWithContentDescription("5 tens crossed out.", substring = true).assertExists()
+    }
+
+    @Test
     fun additionDescriptionsAnnounceCompletedOnesAndCarry() {
         var step by mutableIntStateOf(0)
         rule.setContent {

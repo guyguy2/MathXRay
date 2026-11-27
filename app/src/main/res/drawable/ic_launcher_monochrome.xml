@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Monochrome Buddy silhouette: solid rounded square with transparent cutouts for +, -, and smile -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M38,24 h32 a14,14 0 0 1 14,14 v32 a14,14 0 0 1 -14,14 h-32 a14,14 0 0 1 -14,-14 v-32 a14,14 0 0 1 14,-14 z M36.4,43.6 h3.2 v-3.2 a2.4,2.4 0 0 1 4.8,0 v3.2 h3.2 a2.4,2.4 0 0 1 0,4.8 h-3.2 v3.2 a2.4,2.4 0 0 1 -4.8,0 v-3.2 h-3.2 a2.4,2.4 0 0 1 0,-4.8 z M60.4,43.6 h11.2 a2.4,2.4 0 0 1 0,4.8 h-11.2 a2.4,2.4 0 0 1 0,-4.8 z M40.9,64.8 a1.8,1.8 0 0 1 2.4,0.2 C47,68.8 50.5,70.5 54,70.5 C57.5,70.5 61,68.8 64.7,65 a1.8,1.8 0 0 1 2.6,2.5 C63,72 58.6,74 54,74 C49.4,74 45,72 40.7,67.5 a1.8,1.8 0 0 1 0.2,-2.7 z" />
+</vector>

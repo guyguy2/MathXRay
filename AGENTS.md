@@ -97,5 +97,6 @@ rex do /Users/guy/dev/android/cicd/rex/pipeline.lua app=mathxray mode=verify
 
 ## Known gaps
 
-- Active audit waves and remaining cleanup (Wave B semantics/navigation, Wave C theme/token/string cleanup, dynamic `AppVersionInfo`, explicit backup rules) are tracked in [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/AUDIT_RESUME.md`](docs/AUDIT_RESUME.md), and [`IMPROVEMENTS.md`](IMPROVEMENTS.md).
+- Active v1.0 launch roadmap, locked product decisions, and multi-session resume state live in [`docs/ROADMAP.md`](docs/ROADMAP.md) (read it at the start of every session).
+- Historical audit notes remain in [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/AUDIT_RESUME.md`](docs/AUDIT_RESUME.md), and [`IMPROVEMENTS.md`](IMPROVEMENTS.md).
 - Play Console new-app onboarding (upload keystore generation, Create app, App content declarations, and first manual AAB upload with Google-generated Play App Signing) is still pending before first release.

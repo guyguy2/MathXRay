@@ -35,6 +35,9 @@ fun SubtractionScreen(
     val onAdvance = remember(steps.size, safeStep, onStepChange) {
         { onStepChange(if (safeStep < steps.size - 1) safeStep + 1 else 0) }
     }
+    val onBack = remember(safeStep, onStepChange) {
+        { if (safeStep > 0) onStepChange(safeStep - 1) }
+    }
 
     LessonScaffold(
         wide = wide,
@@ -58,6 +61,8 @@ fun SubtractionScreen(
                 stepIndex = safeStep,
                 totalSteps = steps.size,
                 onAdvance = onAdvance,
+                onBack = onBack,
+                onSelectStep = onStepChange,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         },
