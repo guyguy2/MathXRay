@@ -28,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -122,6 +124,7 @@ private fun LessonPanelImpl(
     modifier: Modifier,
 ) {
     val isFinish = kind == StepKind.Finish
+    val colors = MaterialTheme.colorScheme
     val isLast = stepIndex == totalSteps - 1
     val haptics = LocalHapticFeedback.current
     val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
@@ -154,7 +157,7 @@ private fun LessonPanelImpl(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.primary)
+                    .background(colors.primary)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -167,7 +170,7 @@ private fun LessonPanelImpl(
                     Icon(
                         if (isFinish) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.HelpOutline,
                         contentDescription = stringResource(if (isFinish) R.string.lesson_step_complete else R.string.lesson_step_in_progress),
-                        tint = if (isFinish) Emerald300 else MaterialTheme.colorScheme.onPrimary,
+                        tint = if (isFinish) finishHeaderIconTint(colors) else colors.onPrimary,
                         modifier = Modifier.size(18.dp),
                     )
                     Text(
@@ -259,6 +262,13 @@ private fun LessonPanelImpl(
             }
         }
     }
+}
+
+private fun finishHeaderIconTint(colors: ColorScheme): Color {
+    val green = Emerald300.luminance()
+    val header = colors.primary.luminance()
+    val contrast = (maxOf(green, header) + 0.05f) / (minOf(green, header) + 0.05f)
+    return if (contrast >= 3f) Emerald300 else colors.onPrimary
 }
 
 @Preview(showBackground = true, widthDp = 600)

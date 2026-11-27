@@ -53,6 +53,9 @@ import com.happypuppy.mathx_ray.ui.components.NumericalView
 import com.happypuppy.mathx_ray.ui.components.NumericalViewAdd
 import com.happypuppy.mathx_ray.ui.components.StrikeThroughText
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
+import com.happypuppy.mathx_ray.ui.theme.DarkColorScheme
+import com.happypuppy.mathx_ray.ui.theme.Emerald300
+import com.happypuppy.mathx_ray.ui.theme.LightColorScheme
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -180,6 +183,37 @@ class LessonAccessibilityTest {
             rule.waitForIdle()
             assertCarryContrast("13", "subtraction", surface)
             assertCarryContrast("1", "addition", surface)
+        }
+    }
+
+    @Test
+    fun finishHeaderIconContrastsWithStaticAndWallpaperPalettes() {
+        val wallpaper = DarkColorScheme.copy(
+            primary = Color(0xFFB8C6EE),
+            onPrimary = Color(0xFF323F60),
+        )
+        val schemes = listOf(LightColorScheme, DarkColorScheme, wallpaper)
+        var index by mutableIntStateOf(0)
+        val steps = generateSteps(423, 156)
+        rule.setContent {
+            MaterialTheme(colorScheme = schemes[index]) {
+                LessonPanel(steps.last(), steps.lastIndex, steps.size, {})
+            }
+        }
+
+        for ((schemeIndex, scheme) in schemes.withIndex()) {
+            rule.runOnIdle { index = schemeIndex }
+            val pixels = rule.onNodeWithContentDescription("Step complete").captureToImage().toPixelMap()
+            val iconColor = (0 until pixels.height).flatMap { y ->
+                (0 until pixels.width).map { x -> pixels[x, y] }
+            }.filter { it != scheme.primary }.groupingBy { it }.eachCount()
+                .maxBy { it.value }.key
+            val iconLuminance = iconColor.luminance()
+            val headerLuminance = scheme.primary.luminance()
+            val ratio = (maxOf(iconLuminance, headerLuminance) + 0.05f) /
+                (minOf(iconLuminance, headerLuminance) + 0.05f)
+            assertTrue("Finish header icon on ${scheme.primary} has contrast $ratio:1", ratio >= 3f)
+            if (schemeIndex < 2) assertEquals(Emerald300, iconColor)
         }
     }
 
