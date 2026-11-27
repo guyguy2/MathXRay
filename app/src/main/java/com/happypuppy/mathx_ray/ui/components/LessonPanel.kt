@@ -172,7 +172,6 @@ private fun LessonPanelImpl(
                         title,
                         style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimary,
-                        maxLines = 1,
                     )
                 }
                 val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
@@ -226,7 +225,6 @@ private fun LessonPanelImpl(
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontStyle = FontStyle.Italic),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
-                    maxLines = 3,
                 )
             }
             Box(
