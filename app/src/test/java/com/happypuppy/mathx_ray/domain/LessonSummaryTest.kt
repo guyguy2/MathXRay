@@ -60,6 +60,55 @@ class LessonSummaryTest {
     }
 
     @Test
+    fun subtractionAcrossZeroSummarizesHundredsTradeThenTensTradeWithoutNegatives() {
+        val hundredTrade = subtractionDisplayState(403, 156, Stage.UngroupHundredsForOnes)
+        val hundredNumerical = hundredTrade.numericalSummary(Stage.UngroupHundredsForOnes)
+        assertEquals(
+            listOf(DigitChange(MathPlace.Hundreds, 4, 3), DigitChange(MathPlace.Tens, 0, 10)),
+            hundredNumerical.changes,
+        )
+        assertEquals(emptyList<PlaceCalculation>(), hundredNumerical.columns)
+        assertNull(hundredNumerical.result)
+        assertEquals(
+            listOf(
+                ProofPlace(MathPlace.Hundreds, 4, tradedOut = 1),
+                ProofPlace(MathPlace.Tens, 0, regroupedIn = 10),
+                ProofPlace(MathPlace.Ones, 3),
+            ),
+            hundredTrade.drawingSummary(Stage.UngroupHundredsForOnes, DigitRange.Three).places,
+        )
+
+        val finish = subtractionDisplayState(403, 156, Stage.Finish)
+        val finishNumerical = finish.numericalSummary(Stage.Finish)
+        assertEquals(
+            listOf(
+                DigitChange(MathPlace.Hundreds, 4, 3),
+                DigitChange(MathPlace.Tens, 0, 10),
+                DigitChange(MathPlace.Tens, 10, 9),
+                DigitChange(MathPlace.Ones, 3, 13),
+            ),
+            finishNumerical.changes,
+        )
+        assertEquals(
+            listOf(
+                PlaceCalculation(MathPlace.Ones, 13, 6, 7),
+                PlaceCalculation(MathPlace.Tens, 9, 5, 4),
+                PlaceCalculation(MathPlace.Hundreds, 3, 1, 2),
+            ),
+            finishNumerical.columns,
+        )
+        assertEquals(247, finishNumerical.result)
+        assertEquals(
+            listOf(
+                ProofPlace(MathPlace.Hundreds, 4, tradedOut = 1, crossedOut = 1),
+                ProofPlace(MathPlace.Tens, 0, regroupedIn = 10, tradedOut = 1, crossedOut = 5),
+                ProofPlace(MathPlace.Ones, 3, regroupedIn = 10, crossedOut = 6),
+            ),
+            finish.drawingSummary(Stage.Finish, DigitRange.Three).places,
+        )
+    }
+
+    @Test
     fun subtractionWithNoRegroupingDoesNotInventChangesOrHiddenPlaces() {
         val state = subtractionDisplayState(8, 8, Stage.Finish)
         val numerical = state.numericalSummary(Stage.Finish)

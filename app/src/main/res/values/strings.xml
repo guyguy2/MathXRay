@@ -70,6 +70,8 @@
     <string name="lesson_finish_subtraction">Finish Subtraction</string>
     <string name="lesson_finish_addition">Finish Addition</string>
     <string name="lesson_start_over">Start over</string>
+    <string name="lesson_previous_step">Previous step</string>
+    <string name="lesson_go_to_step">Go to step %1$d of %2$d</string>
     <string name="lesson_numbered_title">%1$d. %2$s</string>
     <string name="lesson_quoted_explanation">\"%1$s\"</string>
     <string name="lesson_step_count">%1$d/%2$d</string>
@@ -78,20 +80,49 @@
     <string name="lesson_step_in_progress">Step in progress</string>
     <string name="lesson_warn_more_on_floor">MORE ON THE FLOOR? GO NEXT DOOR!</string>
 
+    <plurals name="lesson_count_hundreds">
+        <item quantity="one">%d Hundred</item>
+        <item quantity="other">%d Hundreds</item>
+    </plurals>
+    <plurals name="lesson_count_tens">
+        <item quantity="one">%d Ten</item>
+        <item quantity="other">%d Tens</item>
+    </plurals>
+    <plurals name="lesson_count_ones">
+        <item quantity="one">%d One</item>
+        <item quantity="other">%d Ones</item>
+    </plurals>
+    <plurals name="lesson_count_dots">
+        <item quantity="one">%d dot</item>
+        <item quantity="other">%d dots</item>
+    </plurals>
+    <plurals name="lesson_count_ones_lower">
+        <item quantity="one">%d one</item>
+        <item quantity="other">%d ones</item>
+    </plurals>
+    <plurals name="lesson_count_tens_lower">
+        <item quantity="one">%d ten</item>
+        <item quantity="other">%d tens</item>
+    </plurals>
+
     <string name="lesson_sub_start_title">Start: %1$d - %2$d</string>
-    <string name="lesson_sub_start_one">We draw the top number: %1$d Ones. We always start on the right with the Ones!</string>
-    <string name="lesson_sub_start_two">We draw the top number: %1$d Tens and %2$d Ones. We always start on the right with the Ones!</string>
-    <string name="lesson_sub_start_three">We draw the top number: %1$d Hundreds, %2$d Tens, and %3$d Ones. We always start on the right with the Ones!</string>
+    <string name="lesson_sub_start_one">We draw the top number: %1$s. We always start on the right with the Ones!</string>
+    <string name="lesson_sub_start_two">We draw the top number: %1$s and %2$s. We always start on the right with the Ones!</string>
+    <string name="lesson_sub_start_three">We draw the top number: %1$s, %2$s, and %3$s. We always start on the right with the Ones!</string>
     <string name="lesson_sub_need_ones_title">Ones: More on the Floor!</string>
     <string name="lesson_sub_need_ones">%1$d is smaller than %2$d. We need to go \'next door\' to the Tens and ungroup one stick.</string>
+    <string name="lesson_sub_need_ones_zero_title">Ones: Zero Next Door!</string>
+    <string name="lesson_sub_need_ones_zero">%1$d is smaller than %2$d, and there are 0 Tens next door! First, ungroup 1 Hundred into 10 Tens.</string>
+    <string name="lesson_sub_trade_hundreds_for_ones_title">Trade Hundreds for Tens</string>
+    <string name="lesson_sub_trade_hundreds_for_ones">Cross out 1 Hundred and add 10 sticks to the Tens. Now we have 10 Tens, so we can trade 1 Ten for 10 Ones!</string>
     <string name="lesson_sub_trade_tens_title">Trade Tens for Ones</string>
-    <string name="lesson_sub_trade_tens">Cross out 1 Ten and add 10 dots to the Ones. Now you have %1$d dots. %1$d - %2$d = %3$d.</string>
+    <string name="lesson_sub_trade_tens">Cross out 1 Ten and add 10 dots to the Ones. Now you have %1$s. %2$d - %3$d = %4$d.</string>
     <string name="lesson_sub_enough_ones_title">Ones: Plenty of Pieces</string>
-    <string name="lesson_sub_enough_ones">We have %1$d ones and only need to take away %2$d. %1$d - %2$d = %3$d. No ungrouping needed!</string>
+    <string name="lesson_sub_enough_ones">We have %1$s and only need to take away %3$d. %2$d - %3$d = %4$d. No ungrouping needed!</string>
     <string name="lesson_sub_need_tens_title">Tens: More on the Floor?</string>
-    <string name="lesson_sub_need_tens">%1$d tens is not enough to take away %2$d. Go to the Hundreds!</string>
+    <string name="lesson_sub_need_tens">%1$s is not enough to take away %2$d. Go to the Hundreds!</string>
     <string name="lesson_sub_trade_hundreds_title">Trade Hundreds for Tens</string>
-    <string name="lesson_sub_trade_hundreds">Cross out 1 Hundred and add 10 sticks to the Tens place. Now you have %1$d tens. %1$d - %2$d = %3$d.</string>
+    <string name="lesson_sub_trade_hundreds">Cross out 1 Hundred and add 10 sticks to the Tens place. Now you have %1$s. %2$d - %3$d = %4$d.</string>
     <string name="lesson_sub_enough_tens_title">Tens: Plenty of Pieces</string>
     <string name="lesson_sub_enough_tens">We have enough tens to subtract %2$d. %1$d - %2$d = %3$d.</string>
 
@@ -102,9 +133,9 @@
     <string name="lesson_add_carry_to_tens">%1$d is too big for one digit. Write %2$d in the Ones and carry %3$d to the Tens.</string>
     <string name="lesson_add_carry_to_hundreds">%1$d is too big for one digit. Write %2$d in the Tens and carry %3$d to the Hundreds.</string>
     <string name="lesson_add_carry_to_thousands">%1$d is too big for one digit. Write %2$d in the Hundreds and carry %3$d to the Thousands.</string>
-    <string name="lesson_add_no_carry_ones">%1$d fits in one digit. Write %1$d in the Ones. No carry needed!</string>
-    <string name="lesson_add_no_carry_tens">%1$d fits in one digit. Write %1$d in the Tens. No carry needed!</string>
-    <string name="lesson_add_no_carry_hundreds">%1$d fits in one digit. Write %1$d in the Hundreds. No carry needed!</string>
+    <string name="lesson_add_no_carry_ones" tools:ignore="PluralsCandidate">%1$d fits in one digit. Write %1$d in the Ones. No carry needed!</string>
+    <string name="lesson_add_no_carry_tens" tools:ignore="PluralsCandidate">%1$d fits in one digit. Write %1$d in the Tens. No carry needed!</string>
+    <string name="lesson_add_no_carry_hundreds" tools:ignore="PluralsCandidate">%1$d fits in one digit. Write %1$d in the Hundreds. No carry needed!</string>
     <string name="lesson_add_finish_title">Done: %1$d + %2$d = %3$d</string>
     <string name="lesson_add_finish">Read the answer from left to right: %1$d.</string>
 

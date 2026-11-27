@@ -76,4 +76,42 @@ class SubtractionDisplayStateTest {
         val s = subtractionDisplayState(555, 111, Stage.SubtractOnes)
         assertFalse((0 until 5).any { s.isTenStickSubtracted(it) })
     }
+
+    @Test fun `across zero keeps non-negative tens and accounts for every borrowed stick`() {
+        val afterHundredTrade = subtractionDisplayState(403, 156, Stage.UngroupHundredsForOnes)
+        assertTrue(afterHundredTrade.acrossZero)
+        assertTrue(afterHundredTrade.ungroupedTens)
+        assertFalse(afterHundredTrade.ungroupedOnes)
+        assertEquals(9, afterHundredTrade.currentTens)
+        assertFalse((0 until 10).any { afterHundredTrade.isBorrowedTenStickTraded(it) })
+        assertFalse((0 until 10).any { afterHundredTrade.isBorrowedTenStickSubtracted(it) })
+
+        val afterOnesTrade = subtractionDisplayState(403, 156, Stage.SubtractOnes)
+        assertTrue(afterOnesTrade.ungroupedTens)
+        assertTrue(afterOnesTrade.ungroupedOnes)
+        assertTrue(afterOnesTrade.isBorrowedTenStickTraded(0))
+        assertFalse(afterOnesTrade.isBorrowedTenStickTraded(1))
+        assertFalse((0 until 10).any { afterOnesTrade.isBorrowedTenStickSubtracted(it) })
+
+        val finish = subtractionDisplayState(403, 156, Stage.Finish)
+        assertEquals(2, finish.finalHundreds)
+        assertEquals(4, finish.finalTens)
+        assertEquals(7, finish.finalOnes)
+        assertTrue(finish.isBorrowedTenStickTraded(0))
+        val subtracted = (0 until 10).filter { finish.isBorrowedTenStickSubtracted(it) }
+        assertEquals(listOf(1, 2, 3, 4, 5), subtracted)
+        val remaining = (0 until 10).count { !finish.isBorrowedTenStickTraded(it) && !finish.isBorrowedTenStickSubtracted(it) }
+        assertEquals(finish.finalTens, remaining)
+    }
+
+    @Test fun `across zero 100 minus 1 leaves 9 tens sticks`() {
+        val finish = subtractionDisplayState(100, 1, Stage.Finish)
+        assertEquals(0, finish.finalHundreds)
+        assertEquals(9, finish.finalTens)
+        assertEquals(9, finish.finalOnes)
+        assertTrue(finish.isBorrowedTenStickTraded(0))
+        assertFalse((0 until 10).any { finish.isBorrowedTenStickSubtracted(it) })
+        val remaining = (0 until 10).count { !finish.isBorrowedTenStickTraded(it) && !finish.isBorrowedTenStickSubtracted(it) }
+        assertEquals(9, remaining)
+    }
 }

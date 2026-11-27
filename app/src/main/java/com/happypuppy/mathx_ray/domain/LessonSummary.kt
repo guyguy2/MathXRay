@@ -37,23 +37,35 @@ internal data class DrawingSummary(val operation: MathOperation, val places: Lis
 private val Digits.number: Int get() = hundreds * 100 + tens * 10 + ones
 
 internal fun SubtractionDisplayState.numericalSummary(stage: Stage): NumericalSummary {
+    val onesSubtracted = stage != Stage.Start && stage != Stage.UngroupOnes && stage != Stage.UngroupHundredsForOnes
     val ones = top.ones + if (ungroupedOnes) 10 else 0
-    val tens = currentTens + if (ungroupedTens) 10 else 0
+    val tens = if (acrossZero) 9 else currentTens + if (ungroupedTens) 10 else 0
     val hundreds = top.hundreds - if (ungroupedTens) 1 else 0
     val difference = top.number - bottom.number
     val changes = buildList {
-        if (ungroupedOnes) {
-            add(DigitChange(MathPlace.Tens, top.tens, currentTens))
-            add(DigitChange(MathPlace.Ones, top.ones, ones))
-        }
-        if (ungroupedTens) {
-            add(DigitChange(MathPlace.Hundreds, top.hundreds, hundreds))
-            // The tens value above the original is crossed out when both trades occur.
-            add(DigitChange(MathPlace.Tens, currentTens.takeIf { ungroupedOnes }, tens))
+        if (acrossZero) {
+            if (ungroupedTens) {
+                add(DigitChange(MathPlace.Hundreds, top.hundreds, hundreds))
+                add(DigitChange(MathPlace.Tens, top.tens, 10))
+            }
+            if (ungroupedOnes) {
+                add(DigitChange(MathPlace.Tens, 10, 9))
+                add(DigitChange(MathPlace.Ones, top.ones, ones))
+            }
+        } else {
+            if (ungroupedOnes) {
+                add(DigitChange(MathPlace.Tens, top.tens, currentTens))
+                add(DigitChange(MathPlace.Ones, top.ones, ones))
+            }
+            if (ungroupedTens) {
+                add(DigitChange(MathPlace.Hundreds, top.hundreds, hundreds))
+                // The tens value above the original is crossed out when both trades occur.
+                add(DigitChange(MathPlace.Tens, currentTens.takeIf { ungroupedOnes }, tens))
+            }
         }
     }
     val columns = buildList {
-        if (stage != Stage.Start && stage != Stage.UngroupOnes) {
+        if (onesSubtracted) {
             add(PlaceCalculation(MathPlace.Ones, ones, bottom.ones, finalOnes))
         }
         if (showResult && difference >= 10) {
@@ -91,6 +103,7 @@ internal fun AdditionDisplayState.numericalSummary(): NumericalSummary {
 }
 
 internal fun SubtractionDisplayState.drawingSummary(stage: Stage, range: DigitRange): DrawingSummary {
+    val onesSubtracted = stage != Stage.Start && stage != Stage.UngroupOnes && stage != Stage.UngroupHundredsForOnes
     val places = buildList {
         if (range == DigitRange.Three) {
             add(
@@ -106,7 +119,7 @@ internal fun SubtractionDisplayState.drawingSummary(stage: Stage, range: DigitRa
                 ProofPlace(
                     MathPlace.Tens, top.tens,
                     regroupedIn = if (ungroupedTens) 10 else 0,
-                    tradedOut = if (ungroupedOnes && top.tens > 0) 1 else 0,
+                    tradedOut = if (ungroupedOnes) 1 else 0,
                     crossedOut = if (showResult) bottom.tens else 0,
                 ),
             )
@@ -115,7 +128,7 @@ internal fun SubtractionDisplayState.drawingSummary(stage: Stage, range: DigitRa
             ProofPlace(
                 MathPlace.Ones, top.ones,
                 regroupedIn = if (ungroupedOnes) 10 else 0,
-                crossedOut = if (stage != Stage.Start && stage != Stage.UngroupOnes) bottom.ones else 0,
+                crossedOut = if (onesSubtracted) bottom.ones else 0,
             ),
         )
     }

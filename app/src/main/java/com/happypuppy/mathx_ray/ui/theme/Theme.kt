@@ -1,6 +1,6 @@
 package com.happypuppy.mathx_ray.ui.theme
 
-import android.graphics.drawable.ColorDrawable
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
@@ -14,11 +14,17 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
+import androidx.core.graphics.drawable.toDrawable
 import android.graphics.Color as AndroidColor
+
+internal val LocalReducedMotion = staticCompositionLocalOf { false }
 
 // Same values as androidx.activity's default navigation bar scrims for enableEdgeToEdge().
 // These are const val ints, which the compiler inlines at use sites, so this file's static
@@ -99,12 +105,30 @@ fun MathXRayTheme(
                     NavigationBarDarkScrim,
                 ) { darkTheme },
             )
-            activity.window.setBackgroundDrawable(ColorDrawable(windowBackground))
+            activity.window.setBackgroundDrawable(windowBackground.toDrawable())
             onDispose {}
         }
     }
+    val context = LocalContext.current
+    val isInspection = LocalInspectionMode.current
+    val reducedMotion = remember(context, isInspection) {
+        if (isInspection) {
+            false
+        } else {
+            runCatching {
+                Settings.Global.getFloat(
+                    context.contentResolver,
+                    Settings.Global.ANIMATOR_DURATION_SCALE,
+                    1f,
+                ) == 0f
+            }.getOrDefault(false)
+        }
+    }
     val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
-    CompositionLocalProvider(LocalExtendedColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalExtendedColors provides extendedColors,
+        LocalReducedMotion provides reducedMotion,
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

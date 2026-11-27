@@ -9,18 +9,22 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Warning
@@ -29,6 +33,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,23 +42,26 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.AdditionStep
 import com.happypuppy.mathx_ray.domain.LessonAction
@@ -61,10 +69,13 @@ import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.StepKind
 import com.happypuppy.mathx_ray.domain.SubtractionStep
 import com.happypuppy.mathx_ray.domain.generateSteps
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.Color
-import androidx.compose.material.icons.rounded.Done
 import com.happypuppy.mathx_ray.ui.theme.Emerald300
+import com.happypuppy.mathx_ray.ui.theme.LessonAdvance
+import com.happypuppy.mathx_ray.ui.theme.LessonInstruction
+import com.happypuppy.mathx_ray.ui.theme.LessonTitle
+import com.happypuppy.mathx_ray.ui.theme.LessonWarning
+import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
+import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 
 @Composable
@@ -74,6 +85,8 @@ fun LessonPanel(
     totalSteps: Int,
     onAdvance: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    onSelectStep: ((Int) -> Unit)? = null,
 ) {
     LessonPanelImpl(
         copy = step.instruction.localizedCopy(),
@@ -84,6 +97,8 @@ fun LessonPanel(
         stepIndex = stepIndex,
         totalSteps = totalSteps,
         onAdvance = onAdvance,
+        onBack = onBack,
+        onSelectStep = onSelectStep,
         modifier = modifier,
     )
 }
@@ -95,6 +110,8 @@ fun LessonPanel(
     totalSteps: Int,
     onAdvance: () -> Unit,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    onSelectStep: ((Int) -> Unit)? = null,
 ) {
     LessonPanelImpl(
         copy = step.instruction.localizedCopy(),
@@ -105,6 +122,8 @@ fun LessonPanel(
         stepIndex = stepIndex,
         totalSteps = totalSteps,
         onAdvance = onAdvance,
+        onBack = onBack,
+        onSelectStep = onSelectStep,
         modifier = modifier,
     )
 }
@@ -119,10 +138,13 @@ private fun LessonPanelImpl(
     stepIndex: Int,
     totalSteps: Int,
     onAdvance: () -> Unit,
+    onBack: (() -> Unit)?,
+    onSelectStep: ((Int) -> Unit)?,
     modifier: Modifier,
 ) {
     val isFinish = kind == StepKind.Finish
     val colors = MaterialTheme.colorScheme
+    val reducedMotion = LocalReducedMotion.current
     val isLast = stepIndex == totalSteps - 1
     val haptics = LocalHapticFeedback.current
     val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
@@ -145,13 +167,14 @@ private fun LessonPanelImpl(
         StepKind.Finish -> if (isLast) Icons.Rounded.Refresh else Icons.Rounded.Done
         else -> if (isLast) Icons.Rounded.Refresh else Icons.AutoMirrored.Rounded.ArrowForward
     }
+    val cardShape = MaterialTheme.shapes.large
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = cardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Lesson),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))) {
+        Column(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -174,13 +197,13 @@ private fun LessonPanelImpl(
                     Text(
                         stringResource(R.string.lesson_numbered_title, stepIndex + 1, copy.title),
                         modifier = Modifier.semantics { heading() },
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                        style = LessonTitle,
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 }
                 Box(
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f), RoundedCornerShape(999.dp))
+                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f), CircleShape)
                         .padding(horizontal = 10.dp, vertical = 3.dp)
                         .semantics { hideFromAccessibility() },
                 ) {
@@ -200,17 +223,22 @@ private fun LessonPanelImpl(
                     enter = fadeIn(),
                     exit = fadeOut(),
                 ) {
-                    val t = rememberInfiniteTransition(label = "bounce")
-                    val y by t.animateFloat(
-                        initialValue = 0f,
-                        targetValue = -4f,
-                        animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
-                        label = "bounceY",
-                    )
+                    val bounceY = if (reducedMotion) {
+                        0f
+                    } else {
+                        val t = rememberInfiniteTransition(label = "bounce")
+                        val y by t.animateFloat(
+                            initialValue = 0f,
+                            targetValue = -4f,
+                            animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
+                            label = "bounceY",
+                        )
+                        y
+                    }
                     Row(
                         modifier = Modifier
                             .padding(bottom = 4.dp)
-                            .graphicsLayer { translationY = y }
+                            .graphicsLayer { translationY = bounceY }
                             .semantics { liveRegion = LiveRegionMode.Polite },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -219,44 +247,120 @@ private fun LessonPanelImpl(
                         Text(
                             warningText,
                             color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Black),
+                            style = LessonWarning,
                         )
                     }
                 }
                 Text(
                     stringResource(R.string.lesson_quoted_explanation, copy.explanation),
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontStyle = FontStyle.Italic),
+                    style = LessonInstruction,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
             }
-            Box(
-                modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant).padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center,
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.surfaceVariant)
+                    .padding(horizontal = 12.dp, vertical = if (onSelectStep != null) 4.dp else 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Button(
-                    onClick = onAdvanceWithHaptic,
-                    modifier = Modifier.semantics { stateDescription = progressDescription },
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = buttonContainer,
-                        contentColor = buttonContent,
-                    ),
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        if (isLast) stringResource(R.string.lesson_start_over) else action.localizedLabel(),
-                        style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                        color = buttonContent,
-                    )
-                    Icon(
-                        advanceIcon,
-                        contentDescription = null,
-                        modifier = Modifier.padding(start = 6.dp).size(16.dp),
-                        tint = buttonContent,
+                    if (onBack != null) {
+                        FilledTonalIconButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onBack()
+                            },
+                            enabled = stepIndex > 0,
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.lesson_previous_step),
+                            )
+                        }
+                    }
+                    Button(
+                        onClick = onAdvanceWithHaptic,
+                        modifier = Modifier.semantics { stateDescription = progressDescription },
+                        shape = MaterialTheme.shapes.medium,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = buttonContainer,
+                            contentColor = buttonContent,
+                        ),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Text(
+                            if (isLast) stringResource(R.string.lesson_start_over) else action.localizedLabel(),
+                            style = LessonAdvance,
+                            color = buttonContent,
+                        )
+                        Icon(
+                            advanceIcon,
+                            contentDescription = null,
+                            modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                            tint = buttonContent,
+                        )
+                    }
+                }
+                if (onSelectStep != null && totalSteps > 1) {
+                    StepProgressDots(
+                        currentStep = stepIndex,
+                        totalSteps = totalSteps,
+                        onSelectStep = { target ->
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelectStep(target)
+                        },
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepProgressDots(
+    currentStep: Int,
+    totalSteps: Int,
+    onSelectStep: (Int) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        for (i in 0 until totalSteps) {
+            val isCurrent = i == currentStep
+            val isVisited = i < currentStep
+            val dotLabel = stringResource(R.string.lesson_go_to_step, i + 1, totalSteps)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Tab) { onSelectStep(i) }
+                    .semantics {
+                        contentDescription = dotLabel
+                        selected = isCurrent
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(width = if (isCurrent) 20.dp else 8.dp, height = 8.dp)
+                        .background(
+                            color = when {
+                                isCurrent -> colors.primary
+                                isVisited -> colors.primary.copy(alpha = 0.55f)
+                                else -> colors.onSurfaceVariant.copy(alpha = 0.35f)
+                            },
+                            shape = CircleShape,
+                        ),
+                )
             }
         }
     }
@@ -280,6 +384,8 @@ private fun LessonPanelPreview() {
             stepIndex = 1,
             totalSteps = 5,
             onAdvance = {},
+            onBack = {},
+            onSelectStep = {},
             modifier = Modifier.padding(16.dp),
         )
     }

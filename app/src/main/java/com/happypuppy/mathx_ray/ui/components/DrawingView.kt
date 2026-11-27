@@ -38,6 +38,8 @@ import com.happypuppy.mathx_ray.domain.MathPlace
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
 import com.happypuppy.mathx_ray.domain.drawingSummary
+import com.happypuppy.mathx_ray.domain.isBorrowedTenStickSubtracted
+import com.happypuppy.mathx_ray.domain.isBorrowedTenStickTraded
 import com.happypuppy.mathx_ray.domain.isTenStickSubtracted
 import com.happypuppy.mathx_ray.domain.isTenStickTraded
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
@@ -151,7 +153,6 @@ private fun HundredBlock(isTraded: Boolean, isSubtracted: Boolean) {
 
 @Composable
 private fun TensRow(state: SubtractionDisplayState) {
-    val subtract = state.bottom.tens
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         for (i in 0 until state.top.tens) {
             TenStick(primary = true, subtracted = state.isTenStickSubtracted(i), traded = state.isTenStickTraded(i))
@@ -162,7 +163,11 @@ private fun TensRow(state: SubtractionDisplayState) {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(start = 2.dp)) {
                 for (i in 0 until 10) {
-                    TenStick(primary = false, subtracted = i < subtract, traded = false)
+                    TenStick(
+                        primary = false,
+                        subtracted = state.isBorrowedTenStickSubtracted(i),
+                        traded = state.isBorrowedTenStickTraded(i),
+                    )
                 }
             }
         }
@@ -195,7 +200,10 @@ private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: S
                 for (c in 0 until 5) {
                     val i = r * 5 + c
                     if (i >= total) break
-                    val isSubtracted = (stage != Stage.Start && stage != Stage.UngroupOnes) && i < subtract
+                    val onesSubtracted = stage != Stage.Start &&
+                        stage != Stage.UngroupOnes &&
+                        stage != Stage.UngroupHundredsForOnes
+                    val isSubtracted = onesSubtracted && i < subtract
                     OneDot(colors.ones, subtracted = isSubtracted)
                 }
             }

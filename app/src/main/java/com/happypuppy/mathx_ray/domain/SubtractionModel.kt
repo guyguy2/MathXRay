@@ -1,6 +1,6 @@
 package com.happypuppy.mathx_ray.domain
 
-enum class Stage { Start, UngroupOnes, SubtractOnes, UngroupTens, Finish }
+enum class Stage { Start, UngroupOnes, UngroupHundredsForOnes, SubtractOnes, UngroupTens, Finish }
 
 sealed interface SubtractionInstruction {
     data class Start(val top: Int, val bottom: Int, val range: DigitRange) : SubtractionInstruction {
@@ -8,6 +8,8 @@ sealed interface SubtractionInstruction {
     }
 
     data class NeedOnes(val available: Int, val removed: Int) : SubtractionInstruction
+    data class NeedOnesAcrossZero(val available: Int, val removed: Int) : SubtractionInstruction
+    data object TradeHundredsForOnes : SubtractionInstruction
     data class NeedTens(val available: Int, val removed: Int) : SubtractionInstruction
 
     data class SubtractOnes(val available: Int, val removed: Int, val regrouped: Boolean) : SubtractionInstruction {
@@ -48,6 +50,34 @@ fun generateSteps(top: Int, bottom: Int, digitRange: DigitRange = DigitRange.Thr
         )
     )
     val regroupOnes = t.ones < b.ones
+    val acrossZero = regroupOnes && t.tens == 0
+    if (acrossZero) {
+        steps += SubtractionStep(
+            instruction = SubtractionInstruction.NeedOnesAcrossZero(t.ones, b.ones),
+            action = LessonAction.UngroupHundreds,
+            stage = Stage.UngroupOnes,
+            kind = StepKind.Regroup,
+        )
+        steps += SubtractionStep(
+            instruction = SubtractionInstruction.TradeHundredsForOnes,
+            action = LessonAction.UngroupTens,
+            stage = Stage.UngroupHundredsForOnes,
+            kind = StepKind.Regroup,
+        )
+        steps += SubtractionStep(
+            instruction = SubtractionInstruction.SubtractOnes(t.ones + 10, b.ones, regrouped = true),
+            action = LessonAction.CheckTens,
+            stage = Stage.SubtractOnes,
+            kind = StepKind.Compute,
+        )
+        steps += SubtractionStep(
+            instruction = SubtractionInstruction.SubtractTens(9, b.tens, regrouped = false),
+            action = LessonAction.FinishSubtraction,
+            stage = Stage.Finish,
+            kind = StepKind.Finish,
+        )
+        return steps
+    }
     if (regroupOnes) {
         steps += SubtractionStep(
             instruction = SubtractionInstruction.NeedOnes(t.ones, b.ones),
