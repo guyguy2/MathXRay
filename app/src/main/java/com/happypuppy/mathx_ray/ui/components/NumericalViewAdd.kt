@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
@@ -25,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,9 +32,9 @@ import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.AdditionDisplayState
 import com.happypuppy.mathx_ray.domain.AdditionStage
 import com.happypuppy.mathx_ray.domain.additionDisplayState
+import com.happypuppy.mathx_ray.domain.numericalSummary
 import com.happypuppy.mathx_ray.ui.theme.BigDigit
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
-import com.happypuppy.mathx_ray.ui.theme.Red500
 import com.happypuppy.mathx_ray.ui.theme.SmallLabel
 
 @Composable
@@ -48,13 +48,15 @@ fun NumericalViewAdd(
     val b = state.bottom
     val result = state.sum
 
-    val slot = 44.dp
+    val slot = numericalSlotWidth()
     val onBg = MaterialTheme.colorScheme.onSurface
     val primary = MaterialTheme.colorScheme.primary
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val carryColor = MaterialTheme.colorScheme.error
+    val description = numericalDescription(state.numericalSummary())
 
     Card(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -74,9 +76,9 @@ fun NumericalViewAdd(
                 horizontalAlignment = Alignment.End,
             ) {
                 Row(horizontalArrangement = Arrangement.End) {
-                    Slot(slot) { if (state.showCarryToThousands) Text(state.carryHundreds.toString(), style = SmallLabel, color = Red500) }
-                    Slot(slot) { if (state.showCarryToHundreds) Text(state.carryTens.toString(), style = SmallLabel, color = Red500) }
-                    Slot(slot) { if (state.showCarryToTens) Text(state.carryOnes.toString(), style = SmallLabel, color = Red500) }
+                    Slot(slot) { if (state.showCarryToThousands) Text(state.carryHundreds.toString(), style = SmallLabel, color = carryColor) }
+                    Slot(slot) { if (state.showCarryToHundreds) Text(state.carryTens.toString(), style = SmallLabel, color = carryColor) }
+                    Slot(slot) { if (state.showCarryToTens) Text(state.carryOnes.toString(), style = SmallLabel, color = carryColor) }
                     Slot(slot) {}
                 }
                 Row(horizontalArrangement = Arrangement.End) {
@@ -129,11 +131,6 @@ fun NumericalViewAdd(
             }
         }
     }
-}
-
-@Composable
-private fun Slot(width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp = 22.dp, content: @Composable () -> Unit) {
-    Box(modifier = Modifier.widthIn(min = width).heightIn(min = height), contentAlignment = Alignment.Center) { content() }
 }
 
 @Preview(showBackground = true, widthDp = 480, heightDp = 520)

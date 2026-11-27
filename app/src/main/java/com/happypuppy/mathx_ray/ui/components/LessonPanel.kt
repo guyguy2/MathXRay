@@ -41,8 +41,10 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -122,9 +124,10 @@ private fun LessonPanelImpl(
     val isFinish = kind == StepKind.Finish
     val isLast = stepIndex == totalSteps - 1
     val haptics = LocalHapticFeedback.current
+    val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
     val onAdvanceWithHaptic = {
         haptics.performHapticFeedback(
-            if (isLast) HapticFeedbackType.LongPress else HapticFeedbackType.TextHandleMove
+            if (isLast) HapticFeedbackType.Confirm else HapticFeedbackType.SegmentTick
         )
         onAdvance()
     }
@@ -169,16 +172,16 @@ private fun LessonPanelImpl(
                     )
                     Text(
                         title,
+                        modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimary,
                     )
                 }
-                val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
                 Box(
                     modifier = Modifier
                         .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f), RoundedCornerShape(999.dp))
                         .padding(horizontal = 10.dp, vertical = 3.dp)
-                        .semantics { contentDescription = progressDescription },
+                        .semantics { hideFromAccessibility() },
                 ) {
                     Text(
                         "${stepIndex + 1}/$totalSteps",
@@ -221,6 +224,7 @@ private fun LessonPanelImpl(
                 }
                 Text(
                     "\"$text\"",
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontStyle = FontStyle.Italic),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
@@ -232,6 +236,7 @@ private fun LessonPanelImpl(
             ) {
                 Button(
                     onClick = onAdvanceWithHaptic,
+                    modifier = Modifier.semantics { stateDescription = progressDescription },
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = buttonContainer,
@@ -240,7 +245,7 @@ private fun LessonPanelImpl(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        action,
+                        if (isLast) stringResource(R.string.lesson_start_over) else action,
                         style = MaterialTheme.typography.titleSmall.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
                         color = buttonContent,
                     )
