@@ -61,7 +61,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.rounded.Done
 import com.happypuppy.mathx_ray.ui.theme.Emerald300
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
-import com.happypuppy.mathx_ray.ui.theme.Red500
 
 @Composable
 fun LessonPanel(
@@ -213,10 +212,10 @@ private fun LessonPanelImpl(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Icon(Icons.Rounded.Warning, null, tint = Red500, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
                         Text(
                             warningText,
-                            color = Red500,
+                            color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp, fontWeight = FontWeight.Black),
                         )
                     }
