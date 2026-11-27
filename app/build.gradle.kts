@@ -1,27 +1,59 @@
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.play.publisher)
 }
+
+val keystoreProps = Properties().apply {
+    val f = rootProject.file("keystore.properties") // local only, git-ignored
+    if (f.exists()) f.inputStream().use { load(it) }
+}
+
+fun signingValue(env: String, prop: String): String? =
+    System.getenv(env)?.takeIf { it.isNotBlank() }
+        ?: keystoreProps.getProperty(prop)?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "com.happypuppy.mathx_ray"
     compileSdk {
         version = release(36)
     }
-    // AGP 9.x preview compileSdk block targeting Android 16 Preview SDK extension level 36.1.
-    // Older AGP/Studio versions do not understand this syntax.
 
     defaultConfig {
         applicationId = "com.happypuppy.mathx_ray"
         minSdk = 31
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes -PversionCode=NNN / -PversionName=... (or VERSION_CODE / VERSION_NAME env).
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt()
+            ?: System.getenv("VERSION_CODE")?.toInt()
+            ?: 1
+        versionName = (project.findProperty("versionName") as String?)
+            ?: System.getenv("VERSION_NAME")
+            ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    val releaseKeystorePath = signingValue("ANDROID_KEYSTORE_PATH", "storeFile")
+    signingConfigs {
+        if (releaseKeystorePath != null) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = signingValue("ANDROID_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("ANDROID_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("ANDROID_KEY_PASSWORD", "keyPassword")
+            }
+        }
+    }
+
     buildTypes {
+        debug {
+            // Adds en-XA (accented, expanded) and ar-XB (mirrored) pseudolocales to debug builds only.
+            isPseudoLocalesEnabled = true
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -29,6 +61,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
         }
     }
     compileOptions {
@@ -37,6 +75,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+    testOptions {
+        unitTests {
+            isReturnDefaultValues = true
+        }
     }
     lint {
         // ComponentActivity superclass chain confuses lint in AGP 9.2 preview; the activity
@@ -49,6 +93,25 @@ kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11)
     }
+}
+
+// Local / CI policy gate: Google Play requires targetSdk >= 36 for phone/tablet releases.
+val minPlayTargetSdk = 36
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        val target = variant.targetSdk.apiLevel
+        check(target >= minPlayTargetSdk) {
+            "targetSdk $target < $minPlayTargetSdk required by Google Play"
+        }
+    }
+}
+
+play {
+    // Keyless auth via Application Default Credentials (gcloud ADC locally / WIF in GitHub Actions).
+    useApplicationDefaultCredentials.set(true)
+    track.set("internal")
+    releaseStatus.set(ReleaseStatus.COMPLETED)
+    defaultToAppBundles.set(true)
 }
 
 dependencies {
