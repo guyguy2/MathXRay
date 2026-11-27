@@ -15,12 +15,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+
+private const val MEDIUM_HEIGHT_DP = 480
+private const val LARGE_FONT_SCALE = 1.5f
 
 @Composable
 fun LessonScaffold(
     wide: Boolean,
-    compactHeight: Boolean,
     inputCard: @Composable () -> Unit,
     numericalView: @Composable (Modifier) -> Unit,
     drawingView: @Composable (Modifier) -> Unit,
@@ -42,9 +46,10 @@ fun LessonScaffold(
         }
     }
 
+    val compactHeight = LocalConfiguration.current.screenHeightDp < MEDIUM_HEIGHT_DP ||
+        LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     if (compactHeight) {
-        // Short window (landscape phone): a pinned panel would leave no room for the views,
-        // so the panel scrolls with the content instead.
+        // Let the panel scroll when pinning it would crowd the lesson views.
         Column(
             modifier = Modifier
                 .fillMaxSize()

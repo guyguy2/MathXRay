@@ -6,8 +6,6 @@ import android.view.ViewTreeObserver
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.lifecycleScope
 import com.happypuppy.mathx_ray.data.AppSettings
 import com.happypuppy.mathx_ray.data.SettingsRepository
@@ -19,7 +17,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val FIRST_READ_TIMEOUT_MS = 1000L
 
 class MainActivity : ComponentActivity() {
-    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -50,8 +47,7 @@ class MainActivity : ComponentActivity() {
                 // so the window can never be left undrawn.
                 val settings = initialSettings
                 setContent {
-                    val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
-                    MathXRayApp(windowSizeClass = windowSizeClass, initialSettings = settings)
+                    MathXRayApp(initialSettings = settings)
                 }
                 firstFrameReady = true
             }

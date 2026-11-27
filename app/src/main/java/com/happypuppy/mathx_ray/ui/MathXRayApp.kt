@@ -1,8 +1,11 @@
 package com.happypuppy.mathx_ray.ui
 
+import android.app.UiModeManager
+import android.util.Log
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,14 +21,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -34,9 +37,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.data.AppSettings
 import com.happypuppy.mathx_ray.data.SettingsRepository
@@ -49,11 +54,21 @@ import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
 import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
+import java.io.IOException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+
+private const val MEDIUM_WIDTH_DP = 600
+
+private val tabs = listOf(
+    Icons.Rounded.Remove to R.string.tab_subtract_label,
+    Icons.Rounded.Add to R.string.tab_add_label,
+    Icons.Rounded.Settings to R.string.tab_settings,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MathXRayApp(windowSizeClass: WindowSizeClass, initialSettings: AppSettings? = null) {
+fun MathXRayApp(initialSettings: AppSettings? = null) {
     val context = LocalContext.current
     val settingsRepo = remember(context) { SettingsRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
@@ -62,12 +77,13 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass, initialSettings: AppSettings? 
     // that read timed out or failed; then it stays null until DataStore emits, so the range-fit
     // effect below does not run against the defaults and discard a restored problem before the
     // persisted range is known.
-    val loadedSettings by settingsRepo.settings.collectAsState(initial = initialSettings)
+    val loadedSettings by settingsRepo.settings.collectAsStateWithLifecycle(initialValue = initialSettings)
     val settings = loadedSettings ?: AppSettings()
 
     val themeMode = settings.themeMode
     val dynamicColor = settings.dynamicColor
     val digitRange = settings.digitRange
+    val wide = LocalConfiguration.current.screenWidthDp >= MEDIUM_WIDTH_DP
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var subTopInput by rememberSaveable { mutableIntStateOf(423) }
@@ -77,10 +93,23 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass, initialSettings: AppSettings? 
     var addBottomInput by rememberSaveable { mutableIntStateOf(378) }
     var addStep by rememberSaveable { mutableIntStateOf(0) }
 
+    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
+
     val isDark = when (themeMode) {
         ThemeMode.System -> isSystemInDarkTheme()
         ThemeMode.Light -> false
         ThemeMode.Dark -> true
+    }
+
+    // Android uses the persisted app override before the next cold-start splash is drawn.
+    LaunchedEffect(loadedSettings?.themeMode) {
+        val nightMode = when (loadedSettings?.themeMode) {
+            ThemeMode.System -> UiModeManager.MODE_NIGHT_AUTO // Clears the app override.
+            ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO
+            ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES
+            null -> return@LaunchedEffect
+        }
+        context.getSystemService(UiModeManager::class.java)?.setApplicationNightMode(nightMode)
     }
 
     LaunchedEffect(loadedSettings?.digitRange) {
@@ -132,60 +161,64 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass, initialSettings: AppSettings? 
             modifier = Modifier.fillMaxSize(),
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "${stringResource(R.string.app_title)} · $tabName",
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                        )
-                    },
-                    actions = {
-                        if (selectedTab == 0 || selectedTab == 1) {
-                            IconButton(onClick = onRandomize) {
-                                Icon(Icons.Rounded.Casino, contentDescription = stringResource(R.string.action_randomize))
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                    ),
-                )
+                if (!wide) {
+                    TopAppBar(
+                        title = {
+                            Text(
+                                text = "${stringResource(R.string.app_title)} · $tabName",
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                            )
+                        },
+                        actions = {
+                            if (selectedTab != 2) RandomizeButton(onRandomize)
+                        },
+                        colors = TopAppBarDefaults.topAppBarColors(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        ),
+                    )
+                }
             },
             bottomBar = {
-                Column {
-                    HorizontalDivider(
-                        thickness = 1.dp,
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
-                    )
-                    NavigationBar {
-                        NavigationBarItem(
-                            selected = selectedTab == 0,
-                            onClick = { selectedTab = 0 },
-                            icon = { Icon(Icons.Rounded.Remove, contentDescription = null) },
-                            label = { Text(stringResource(R.string.tab_subtract_label)) },
+                if (!wide) {
+                    Column {
+                        HorizontalDivider(
+                            thickness = 1.dp,
+                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
                         )
-                        NavigationBarItem(
-                            selected = selectedTab == 1,
-                            onClick = { selectedTab = 1 },
-                            icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
-                            label = { Text(stringResource(R.string.tab_add_label)) },
-                        )
-                        NavigationBarItem(
-                            selected = selectedTab == 2,
-                            onClick = { selectedTab = 2 },
-                            icon = { Icon(Icons.Rounded.Settings, contentDescription = null) },
-                            label = { Text(stringResource(R.string.tab_settings)) },
-                        )
+                        NavigationBar {
+                            tabs.forEachIndexed { index, (icon, label) ->
+                                NavigationBarItem(
+                                    selected = selectedTab == index,
+                                    onClick = { selectedTab = index },
+                                    icon = { Icon(icon, contentDescription = null) },
+                                    label = { Text(stringResource(label)) },
+                                )
+                            }
+                        }
                     }
                 }
             },
         ) { outerPad ->
-            Box(modifier = Modifier.fillMaxSize().padding(outerPad).consumeWindowInsets(outerPad)) {
+            Row(modifier = Modifier.fillMaxSize().padding(outerPad).consumeWindowInsets(outerPad)) {
+                if (wide) {
+                    NavigationRail(
+                        header = if (selectedTab != 2) { { RandomizeButton(onRandomize) } } else null,
+                    ) {
+                        tabs.forEachIndexed { index, (icon, label) ->
+                            NavigationRailItem(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                icon = { Icon(icon, contentDescription = null) },
+                                label = { Text(stringResource(label)) },
+                            )
+                        }
+                    }
+                }
                 saveableStateHolder.SaveableStateProvider(key = selectedTab) {
                     when (selectedTab) {
                         0 -> SubtractionScreen(
-                            windowSizeClass = windowSizeClass,
+                            wide = wide,
                             topInput = subTopInput,
                             bottomInput = subBottomInput,
                             digitRange = digitRange,
@@ -203,7 +236,7 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass, initialSettings: AppSettings? 
                             },
                         )
                         1 -> AdditionScreen(
-                            windowSizeClass = windowSizeClass,
+                            wide = wide,
                             topInput = addTopInput,
                             bottomInput = addBottomInput,
                             digitRange = digitRange,
@@ -221,38 +254,37 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass, initialSettings: AppSettings? 
                         else -> SettingsScreen(
                             themeMode = themeMode,
                             onThemeModeChange = { mode ->
-                                scope.launch {
-                                    try {
-                                        settingsRepo.setThemeMode(mode)
-                                    } catch (e: java.io.IOException) {
-                                        android.util.Log.w("MathXRayApp", "Failed to write theme mode", e)
-                                    }
-                                }
+                                scope.writeSetting("theme mode") { settingsRepo.setThemeMode(mode) }
                             },
                             dynamicColor = dynamicColor,
                             onDynamicColorChange = { enabled ->
-                                scope.launch {
-                                    try {
-                                        settingsRepo.setDynamicColor(enabled)
-                                    } catch (e: java.io.IOException) {
-                                        android.util.Log.w("MathXRayApp", "Failed to write dynamic color", e)
-                                    }
-                                }
+                                scope.writeSetting("dynamic color") { settingsRepo.setDynamicColor(enabled) }
                             },
                             digitRange = digitRange,
                             onDigitRangeChange = { range ->
-                                scope.launch {
-                                    try {
-                                        settingsRepo.setDigitRange(range)
-                                    } catch (e: java.io.IOException) {
-                                        android.util.Log.w("MathXRayApp", "Failed to write digit range", e)
-                                    }
-                                }
+                                scope.writeSetting("digit range") { settingsRepo.setDigitRange(range) }
                             },
                         )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RandomizeButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Rounded.Casino, contentDescription = stringResource(R.string.action_randomize))
+    }
+}
+
+private fun CoroutineScope.writeSetting(name: String, update: suspend () -> Unit) {
+    launch {
+        try {
+            update()
+        } catch (e: IOException) {
+            Log.w("MathXRayApp", "Failed to write $name", e)
         }
     }
 }

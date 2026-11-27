@@ -1,9 +1,6 @@
 package com.happypuppy.mathx_ray.ui.screens
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -19,7 +16,7 @@ import com.happypuppy.mathx_ray.ui.components.NumericalView
 
 @Composable
 fun SubtractionScreen(
-    windowSizeClass: WindowSizeClass,
+    wide: Boolean,
     topInput: Int,
     bottomInput: Int,
     digitRange: DigitRange,
@@ -39,13 +36,8 @@ fun SubtractionScreen(
         { onStepChange(if (safeStep < steps.size - 1) safeStep + 1 else 0) }
     }
 
-    val wide = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
-
-    val compactHeight = windowSizeClass.heightSizeClass == WindowHeightSizeClass.Compact
-
     LessonScaffold(
         wide = wide,
-        compactHeight = compactHeight,
         inputCard = {
             InputCard(
                 top = topInput,
