@@ -20,6 +20,7 @@ val Orange700 = Color(0xFFC2410C)
 val Blue400 = Color(0xFF60A5FA)
 val Blue600 = Color(0xFF2563EB)
 
+val Red400 = Color(0xFFF87171)
 val Red500 = Color(0xFFEF4444)
 val Red600 = Color(0xFFDC2626)
 

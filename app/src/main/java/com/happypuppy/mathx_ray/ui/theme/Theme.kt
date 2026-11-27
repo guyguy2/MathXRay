@@ -1,6 +1,10 @@
 package com.happypuppy.mathx_ray.ui.theme
 
-import android.app.Activity
+import android.graphics.drawable.ColorDrawable
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -8,20 +12,29 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import android.graphics.Color as AndroidColor
 
-private val LightColorScheme = lightColorScheme(
+// Same values as androidx.activity's default navigation bar scrims for enableEdgeToEdge().
+// These are const val ints, which the compiler inlines at use sites, so this file's static
+// initializer never calls android.graphics.Color.argb(). That call throws "not mocked" in JVM
+// unit tests, and the tests load this file to read the color schemes. Do not turn these into
+// non-const vals built with Color.argb().
+private const val NavigationBarLightScrim = 0xE6FFFFFF.toInt()
+private const val NavigationBarDarkScrim = 0x801B1B1B.toInt()
+
+internal val LightColorScheme = lightColorScheme(
     primary = Indigo600,
     onPrimary = Color.White,
     primaryContainer = Indigo100,
     onPrimaryContainer = Indigo700,
     secondary = Emerald500,
     onSecondary = Color.White,
-    tertiary = Orange500,
+    tertiary = Orange700,
     onTertiary = Color.White,
     background = Slate50,
     onBackground = Slate900,
@@ -34,7 +47,7 @@ private val LightColorScheme = lightColorScheme(
     onError = Color.White,
 )
 
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = Indigo500,
     onPrimary = Color.White,
     primaryContainer = Indigo700,
@@ -50,7 +63,7 @@ private val DarkColorScheme = darkColorScheme(
     surfaceVariant = Slate700,
     onSurfaceVariant = Slate300,
     outline = Slate700,
-    error = Red500,
+    error = Red400,
     onError = Color.Black,
 )
 
@@ -69,12 +82,24 @@ fun MathXRayTheme(
         else -> LightColorScheme
     }
     val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val activity = view.context as? Activity
-            activity?.window?.let { window ->
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            }
+    val activity = LocalActivity.current as? ComponentActivity
+    if (!view.isInEditMode && activity != null) {
+        val windowBackground = colorScheme.background.toArgb()
+        // The in-app Light/Dark override can differ from the system setting, so the bar icon
+        // style, the navigation scrim and the window background all follow darkTheme here.
+        DisposableEffect(activity, darkTheme, windowBackground) {
+            activity.enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.auto(
+                    AndroidColor.TRANSPARENT,
+                    AndroidColor.TRANSPARENT,
+                ) { darkTheme },
+                navigationBarStyle = SystemBarStyle.auto(
+                    NavigationBarLightScrim,
+                    NavigationBarDarkScrim,
+                ) { darkTheme },
+            )
+            activity.window.setBackgroundDrawable(ColorDrawable(windowBackground))
+            onDispose {}
         }
     }
     MaterialTheme(
