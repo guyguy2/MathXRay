@@ -4,32 +4,23 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,9 +28,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
@@ -53,18 +41,9 @@ import com.happypuppy.mathx_ray.domain.drawingSummary
 import com.happypuppy.mathx_ray.domain.isTenStickSubtracted
 import com.happypuppy.mathx_ray.domain.isTenStickTraded
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
-import com.happypuppy.mathx_ray.ui.theme.Blue400
-import com.happypuppy.mathx_ray.ui.theme.Blue600
-import com.happypuppy.mathx_ray.ui.theme.Emerald300
-import com.happypuppy.mathx_ray.ui.theme.Emerald500
-import com.happypuppy.mathx_ray.ui.theme.Emerald700
+import com.happypuppy.mathx_ray.ui.theme.LocalExtendedColors
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
-import com.happypuppy.mathx_ray.ui.theme.PlaceColumnLabel
-import com.happypuppy.mathx_ray.ui.theme.Orange300
-import com.happypuppy.mathx_ray.ui.theme.Orange500
-import com.happypuppy.mathx_ray.ui.theme.Orange700
-import com.happypuppy.mathx_ray.ui.theme.Red500
-import com.happypuppy.mathx_ray.ui.theme.Red600
+import com.happypuppy.mathx_ray.ui.theme.PieceColors
 
 @Composable
 fun DrawingView(
@@ -78,43 +57,19 @@ fun DrawingView(
     val showHundreds = digitRange == DigitRange.Three
     val showTens = digitRange != DigitRange.One
     val description = drawingDescription(state.drawingSummary(stage, digitRange))
-    Card(
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
-        border = BorderStroke(3.dp, MaterialTheme.colorScheme.primaryContainer),
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
-                Text(stringResource(R.string.label_proof_drawing), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    ProofDrawing(description, minBoardHeight = 160.dp, modifier = modifier) {
+        if (showHundreds) {
+            ProofPlace(stringResource(R.string.label_place_hundreds)) {
+                HundredsGrid(t.hundreds, b.hundreds, state.ungroupedTens, state.showResult)
             }
-            Box(
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .fillMaxWidth()
-                    .heightIn(min = 160.dp, max = 280.dp)
-                    .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(16.dp))
-                    .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp))
-                    .padding(8.dp),
-            ) {
-                Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    if (showHundreds) {
-                        PlaceColumn(stringResource(R.string.label_place_hundreds), divider = true) {
-                            HundredsGrid(t.hundreds, b.hundreds, state.ungroupedTens, state.showResult)
-                        }
-                    }
-                    if (showTens) {
-                        PlaceColumn(stringResource(R.string.label_place_tens), divider = true) {
-                            TensRow(state)
-                        }
-                    }
-                    PlaceColumn(stringResource(R.string.label_place_ones), divider = false) {
-                        OnesGrid(t.ones, b.ones, state.ungroupedOnes, stage)
-                    }
-                }
+        }
+        if (showTens) {
+            ProofPlace(stringResource(R.string.label_place_tens)) {
+                TensRow(state)
             }
+        }
+        ProofPlace(stringResource(R.string.label_place_ones)) {
+            OnesGrid(t.ones, b.ones, state.ungroupedOnes, stage)
         }
     }
 }
@@ -158,32 +113,6 @@ private fun pieceCount(place: MathPlace, count: Int): String = pluralStringResou
 )
 
 @Composable
-private fun PlaceColumn(label: String, divider: Boolean, content: @Composable () -> Unit) {
-    Row(modifier = Modifier.fillMaxHeight()) {
-        Column(
-            modifier = Modifier.widthIn(min = 60.dp).fillMaxHeight().padding(horizontal = 2.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                label,
-                style = PlaceColumnLabel,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-            content()
-        }
-        if (divider) {
-            Box(
-                modifier = Modifier
-                    .width(2.dp)
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.outline),
-            )
-        }
-    }
-}
-
-@Composable
 private fun HundredsGrid(total: Int, subtract: Int, tradedLast: Boolean, showResult: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val rows = (total + 1) / 2
@@ -203,18 +132,20 @@ private fun HundredsGrid(total: Int, subtract: Int, tradedLast: Boolean, showRes
 
 @Composable
 private fun HundredBlock(isTraded: Boolean, isSubtracted: Boolean) {
+    val colors = LocalExtendedColors.current
+    val shape = MaterialTheme.shapes.extraSmall
     Box(
         modifier = Modifier
             .size(22.dp)
-            .background(Blue400, RoundedCornerShape(3.dp))
-            .border(1.5.dp, Blue600, RoundedCornerShape(3.dp))
+            .background(colors.hundreds.fill, shape)
+            .border(1.5.dp, colors.hundreds.outline, shape)
             .alpha(if (isTraded) 0.3f else 1f),
         contentAlignment = Alignment.Center,
     ) {
         if (isSubtracted) {
-            Icon(Icons.Rounded.Close, contentDescription = null, tint = Red600, modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Close, contentDescription = null, tint = colors.pieceStrike, modifier = Modifier.size(16.dp))
         }
-        if (isTraded) StrikeBar(color = Red500)
+        if (isTraded) StrikeBar(color = colors.pieceStrike)
     }
 }
 
@@ -240,21 +171,23 @@ private fun TensRow(state: SubtractionDisplayState) {
 
 @Composable
 private fun TenStick(primary: Boolean, subtracted: Boolean, traded: Boolean) {
-    val fill = if (primary) Emerald500 else Emerald300
-    val stroke = if (primary) Emerald700 else Emerald500
+    val colors = LocalExtendedColors.current
+    val piece = if (primary) colors.tens else colors.borrowedTens
+    val shape = MaterialTheme.shapes.extraSmall
     Box(
         modifier = Modifier
             .width(5.dp)
             .height(if (primary) 50.dp else 40.dp)
-            .background(fill, RoundedCornerShape(3.dp))
-            .border(1.dp, stroke, RoundedCornerShape(3.dp))
+            .background(piece.fill, shape)
+            .border(1.dp, piece.outline, shape)
             .alpha(if (traded || subtracted) 0.3f else 1f),
         contentAlignment = Alignment.Center,
-    ) { if (traded || subtracted) StrikeBar(color = Red600) }
+    ) { if (traded || subtracted) StrikeBar(color = colors.pieceStrike) }
 }
 
 @Composable
 private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: Stage) {
+    val colors = LocalExtendedColors.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val rows = (total + 4) / 5
         for (r in 0 until rows) {
@@ -263,7 +196,7 @@ private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: S
                     val i = r * 5 + c
                     if (i >= total) break
                     val isSubtracted = (stage != Stage.Start && stage != Stage.UngroupOnes) && i < subtract
-                    OneDot(color = Orange500, stroke = Orange700, subtracted = isSubtracted)
+                    OneDot(colors.ones, subtracted = isSubtracted)
                 }
             }
         }
@@ -275,7 +208,7 @@ private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: S
                         for (c in 0 until 5) {
                             val i = r * 5 + c
                             val isSubtracted = i < (subtract - total)
-                            OneDot(color = Orange300, stroke = Orange500, subtracted = isSubtracted)
+                            OneDot(colors.borrowedOnes, subtracted = isSubtracted)
                         }
                     }
                 }
@@ -285,14 +218,14 @@ private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: S
 }
 
 @Composable
-private fun OneDot(color: Color, stroke: Color, subtracted: Boolean) {
+private fun OneDot(colors: PieceColors, subtracted: Boolean) {
     Box(
         modifier = Modifier
             .size(10.dp)
-            .background(color, CircleShape)
-            .border(1.dp, stroke, CircleShape)
+            .background(colors.fill, CircleShape)
+            .border(1.dp, colors.outline, CircleShape)
             .alpha(if (subtracted) 0.3f else 1f),
-    ) { if (subtracted) StrikeBar(color = Red600) }
+    ) { if (subtracted) StrikeBar(color = LocalExtendedColors.current.pieceStrike) }
 }
 
 @Composable

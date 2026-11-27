@@ -31,6 +31,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -239,17 +240,24 @@ class LayoutResilienceTest {
     }
 
     @Test fun fourPlaceAdditionProofFitsBesideTheRailAtDoubleFontScale() {
-        val windowSize = DpSize(600.dp, 360.dp)
+        // At the 600dp breakpoint the rail used 134dp on the Pixel 10.
+        assertFourPlaceAdditionProofFits(DpSize(600.dp, 360.dp), contentWidth = 466.dp, wide = true)
+    }
+
+    @Test fun fourPlaceAdditionProofFitsNarrowPortraitAtDoubleFontScale() {
+        assertFourPlaceAdditionProofFits(DpSize(360.dp, 800.dp), contentWidth = 360.dp, wide = false)
+    }
+
+    private fun assertFourPlaceAdditionProofFits(windowSize: DpSize, contentWidth: Dp, wide: Boolean) {
         val step = generateAdditionSteps(956, 378).lastIndex
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowSize)) {
                 DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
                     withWindowSize(windowSize) {
                         MathXRayTheme(dynamicColor = false) {
-                            // At the 600dp breakpoint the rail used 134dp on the Pixel 10.
-                            Box(Modifier.width(466.dp)) {
+                            Box(Modifier.width(contentWidth)) {
                                 AdditionScreen(
-                                    wide = true, topInput = 956, bottomInput = 378,
+                                    wide = wide, topInput = 956, bottomInput = 378,
                                     digitRange = DigitRange.Three, step = step,
                                     onStepChange = {}, onTopChange = {}, onBottomChange = {},
                                 )

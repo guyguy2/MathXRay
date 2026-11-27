@@ -3,6 +3,7 @@ package com.happypuppy.mathx_ray.ui.theme
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
@@ -40,3 +41,21 @@ val Typography = Typography(
         letterSpacing = 1.5.sp,
     ),
 )
+
+internal val LessonTitle = Typography.titleSmall.copy(
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    fontWeight = FontWeight.Bold,
+)
+
+internal val LessonInstruction = Typography.bodySmall.copy(
+    fontSize = 13.sp,
+    lineHeight = 18.sp,
+    fontStyle = FontStyle.Italic,
+)
+
+internal val LessonWarning = Typography.labelMedium.copy(fontWeight = FontWeight.Black)
+
+internal val LessonAdvance = Typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+
+internal val PracticeRangeCaption = Typography.labelMedium

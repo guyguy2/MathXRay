@@ -2,11 +2,12 @@ package com.happypuppy.mathx_ray.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.sp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** WCAG AA contrast checks for selected pairs in the static light and dark schemes. */
+/** Accessibility checks for the app's static light and dark themes. */
 class ThemeContrastTest {
 
     private val minTextRatio = 4.5
@@ -34,6 +35,36 @@ class ThemeContrastTest {
             val ratio = contrastRatio(Emerald300, scheme.primary)
             assertTrue("$name Finish header icon contrast is %.2f:1, needs >= 3:1".format(ratio), ratio >= 3.0)
         }
+    }
+
+    @Test fun `proof shapes and the hundred cross meet 3 to 1 in both modes`() {
+        val palettes = listOf(
+            Triple("light", LightColorScheme, LightExtendedColors),
+            Triple("dark", DarkColorScheme, DarkExtendedColors),
+        )
+        for ((mode, scheme, palette) in palettes) {
+            val pieces = mapOf(
+                "thousands" to palette.thousands,
+                "hundreds" to palette.hundreds,
+                "tens" to palette.tens,
+                "borrowed tens" to palette.borrowedTens,
+                "ones" to palette.ones,
+                "borrowed ones" to palette.borrowedOnes,
+            )
+            for ((name, colors) in pieces) {
+                val ratio = maxOf(
+                    contrastRatio(colors.fill, scheme.surfaceVariant),
+                    contrastRatio(colors.outline, scheme.surfaceVariant),
+                )
+                assertTrue("$mode $name contrast is %.2f:1".format(ratio), ratio >= 3.0)
+            }
+            val crossRatio = contrastRatio(palette.pieceStrike, palette.hundreds.fill)
+            assertTrue("$mode proof cross contrast is %.2f:1".format(crossRatio), crossRatio >= 3.0)
+        }
+    }
+
+    @Test fun `proof place labels use at least 12sp`() {
+        assertTrue(PlaceColumnLabel.fontSize >= 12.sp)
     }
 
     @Test fun `light scheme text pairs meet 4_5 to 1`() = assertTextPairs("light", LightColorScheme)

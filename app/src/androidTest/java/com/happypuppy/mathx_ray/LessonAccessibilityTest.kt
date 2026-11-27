@@ -56,6 +56,7 @@ import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
 import com.happypuppy.mathx_ray.ui.theme.DarkColorScheme
 import com.happypuppy.mathx_ray.ui.theme.Emerald300
 import com.happypuppy.mathx_ray.ui.theme.LightColorScheme
+import com.happypuppy.mathx_ray.ui.theme.LightExtendedColors
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -235,7 +236,7 @@ class LessonAccessibilityTest {
     fun proofDrawingCrossDoesNotOverflowAtDoubleFontScale() {
         rule.setContent {
             DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
-                MathXRayTheme(dynamicColor = false) {
+                MathXRayTheme(darkTheme = false, dynamicColor = false) {
                     DrawingView(
                         subtractionDisplayState(423, 156, Stage.Finish),
                         Stage.Finish,
@@ -252,8 +253,8 @@ class LessonAccessibilityTest {
         }
 
         val pixels = rule.onNodeWithTag("proof drawing").captureToImage().toPixelMap()
-        val block = Color(0xFF60A5FA)
-        val cross = Color(0xFFDC2626)
+        val block = LightExtendedColors.hundreds.fill
+        val cross = LightExtendedColors.pieceStrike
         val blockSize = with(rule.density) { 22.dp.roundToPx() }
         val blockTop = (0 until pixels.height).first { y ->
             (0 until pixels.width).any { x -> pixels[x, y] == block }

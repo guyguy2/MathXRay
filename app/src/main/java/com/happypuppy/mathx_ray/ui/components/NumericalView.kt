@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Card
@@ -31,7 +31,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.MathOperation
 import com.happypuppy.mathx_ray.domain.MathPlace
@@ -41,6 +40,8 @@ import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
 import com.happypuppy.mathx_ray.domain.numericalSummary
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.BigDigit
+import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
+import com.happypuppy.mathx_ray.ui.theme.MathOperator
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import com.happypuppy.mathx_ray.ui.theme.SmallLabel
 
@@ -51,7 +52,7 @@ internal fun EmptyDigitSlot() {
             .size(width = 28.dp, height = 4.dp)
             .background(
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
-                shape = RoundedCornerShape(2.dp),
+                shape = CircleShape,
             ),
     )
 }
@@ -74,9 +75,9 @@ fun NumericalView(
 
     Card(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Numerical),
         border = BorderStroke(2.dp, MaterialTheme.colorScheme.primaryContainer),
     ) {
         Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -129,7 +130,7 @@ fun NumericalView(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    Text("−", style = BigDigit.copy(fontSize = 28.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 6.dp))
+                    Text(stringResource(R.string.separator_subtract), style = MathOperator, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 6.dp))
                     Slot(slot, 52.dp) { if (bottomInput >= 100) Text(b.hundreds.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Slot(slot, 52.dp) { if (bottomInput >= 10) Text(b.tens.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     Slot(slot, 52.dp) { Text(b.ones.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -139,7 +140,7 @@ fun NumericalView(
                         .padding(start = 22.dp)
                         .width(slot * 3)
                         .height(4.dp)
-                        .background(onBg, RoundedCornerShape(2.dp)),
+                        .background(onBg, CircleShape),
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.padding(top = 4.dp, start = 22.dp)) {
                     val result = topInput - bottomInput
