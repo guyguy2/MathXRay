@@ -256,6 +256,8 @@ private fun HundredBlockAdd(faded: Boolean, carried: Boolean = false) {
 }
 
 @Preview(showBackground = true, widthDp = 480, heightDp = 520)
+@Preview(name = "font scale 2.0", showBackground = true, fontScale = 2f, widthDp = 480)
+@Preview(name = "landscape phone", showBackground = true, device = "spec:width=891dp,height=411dp")
 @Composable
 private fun DrawingViewAddPreview() {
     MathXRayTheme(dynamicColor = false) {

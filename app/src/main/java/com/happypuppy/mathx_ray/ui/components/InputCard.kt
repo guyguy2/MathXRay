@@ -179,6 +179,8 @@ private fun NumField(
 }
 
 @Preview(showBackground = true, widthDp = 600)
+@Preview(name = "font scale 2.0", showBackground = true, fontScale = 2f, widthDp = 600)
+@Preview(name = "landscape phone", showBackground = true, device = "spec:width=891dp,height=411dp")
 @Composable
 private fun InputCardPreview() {
     MathXRayTheme(dynamicColor = false) {

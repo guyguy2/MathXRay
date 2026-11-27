@@ -171,7 +171,6 @@ private fun LessonPanelImpl(
                         title,
                         style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onPrimary,
-                        maxLines = 1,
                     )
                 }
                 val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
@@ -225,7 +224,6 @@ private fun LessonPanelImpl(
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, fontStyle = FontStyle.Italic),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
-                    maxLines = 3,
                 )
             }
             Box(
@@ -259,6 +257,8 @@ private fun LessonPanelImpl(
 }
 
 @Preview(showBackground = true, widthDp = 600)
+@Preview(name = "font scale 2.0", showBackground = true, fontScale = 2f, widthDp = 600)
+@Preview(name = "landscape phone", showBackground = true, device = "spec:width=891dp,height=411dp")
 @Composable
 private fun LessonPanelPreview() {
     MathXRayTheme(dynamicColor = false) {

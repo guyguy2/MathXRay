@@ -1,6 +1,7 @@
 package com.happypuppy.mathx_ray.ui.screens
 
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.runtime.Composable
@@ -42,8 +43,11 @@ fun AdditionScreen(
 
     val wide = windowSizeClass.widthSizeClass >= WindowWidthSizeClass.Medium
 
+    val compactHeight = windowSizeClass.heightSizeClass == WindowHeightSizeClass.Compact
+
     LessonScaffold(
         wide = wide,
+        compactHeight = compactHeight,
         inputCard = {
             InputCard(
                 top = topInput,
