@@ -14,7 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 
-private val LightColorScheme = lightColorScheme(
+internal val LightColorScheme = lightColorScheme(
     primary = Indigo600,
     onPrimary = Color.White,
     primaryContainer = Indigo100,
@@ -34,7 +34,7 @@ private val LightColorScheme = lightColorScheme(
     onError = Color.White,
 )
 
-private val DarkColorScheme = darkColorScheme(
+internal val DarkColorScheme = darkColorScheme(
     primary = Indigo500,
     onPrimary = Color.White,
     primaryContainer = Indigo700,
