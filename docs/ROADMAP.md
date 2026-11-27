@@ -24,8 +24,8 @@
 - **Current branch:** `main` (Wave 1 merged; ready to branch `wave-2/delight-fonts-sound`)
 - **Completed waves:** Wave 1 (verified green: 88/88 unit tests, 30/30 `Pixel_10` instrumented tests, 0 lint errors / 13 dependency-only warnings)
 - **Active wave:** Ready for **Wave 2** (bundled Nunito + JetBrains Mono fonts, M3 5-tier tonal surfaces, tactile Canvas base-ten blocks, active-column X-Ray spotlight, spring regroup animations, Buddy reactions + Finish confetti, synthesized classroom sound pack + Settings toggle, Challenge problem presets)
-- **Play Console draft:** Pending sign-in in the dedicated `chrome-debug` window (`--port 9223`) to create **Math X-Ray** (`HappyPuppyApps`, Account ID `8893200196755101944`)
-- **Next action:** Either sign into Play Console in the `chrome-debug` window to open the draft, or start **Wave 2** (and push `main` when ready).
+- **Play Console draft:** **Created** (`Math X-Ray`, `com.happypuppy.mathx_ray`, App ID **`4974206405729599259`**, [Dashboard](https://play.google.com/console/u/0/developers/8893200196755101944/app/4974206405729599259/app-dashboard))
+- **Next action:** Push `main` (Wave 1 + roadmap update) and start **Wave 2**, or continue filling out Play Console **Set up your app** tasks (Privacy Policy URL, App Content, Store Listing).
 
 ---
 
@@ -92,9 +92,10 @@
 
 ## Wave 5 — Google Play Store Onboarding & v1.0.0 Launch
 
-- [ ] **Play Console App Draft & Declarations (`HappyPuppyApps`):**
-  - Create app **Math X-Ray** (`Education`, `Free`, `Kids & Families`: ages `6-8`, `9-12`, `13+`).
-  - Complete App Content declarations: Privacy Policy URL, Ads (`No`), Content Rating (IARC `Everyone`), Target Audience & Families compliance, Data Safety (`No data collected or shared`), Government/Health/Financial (`No`).
+- [x] **Play Console App Draft created (`HappyPuppyApps`, App ID `4974206405729599259`):**
+  - Created **Math X-Ray** (`com.happypuppy.mathx_ray`, `App`, `Free`, `en-US`) on 2026-11-27.
+- [ ] **Play Console App Content & Declarations:**
+  - Complete App Content declarations: Privacy Policy URL, Ads (`No`), Content Rating (IARC `Everyone`), Target Audience & Kids/Families (`6-8`, `9-12`, `13+`), Data Safety (`No data collected or shared`), Government/Health/Financial (`No`).
   - Verify Account-level CI service account permissions (`play-ci-testing`, `play-ci-production`).
 - [ ] **Privacy Policy & Parent-Safe About:**
   - Publish `privacy.html` via GitHub Pages (`https://guyguy2.github.io/MathXRay/privacy.html`) and add a parent-safe Privacy Policy link in `SettingsScreen`.
