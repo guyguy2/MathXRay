@@ -3,13 +3,17 @@ package com.happypuppy.mathx_ray.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -20,15 +24,16 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -39,11 +44,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.happypuppy.mathx_ray.BuildConfig
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.ThemeMode
-
-private const val APP_VERSION = "1.0.0"
 
 @Composable
 private fun ThemeMode.label(): String = when (this) {
@@ -84,14 +88,13 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
-            SettingsSegmentedRow(label = stringResource(R.string.settings_label_theme)) {
-                ThemeMode.entries.forEachIndexed { i, mode ->
-                    SegmentedButton(
-                        selected = themeMode == mode,
-                        onClick = { onThemeModeChange(mode) },
-                        shape = SegmentedButtonDefaults.itemShape(index = i, count = ThemeMode.entries.size),
-                    ) { Text(mode.label()) }
-                }
+            SettingsChoiceGroup(
+                label = stringResource(R.string.settings_label_theme),
+                options = ThemeMode.entries,
+                selected = themeMode,
+                onSelect = onThemeModeChange,
+            ) { mode, _ ->
+                Text(mode.label())
             }
             SettingRow(
                 label = stringResource(R.string.settings_label_dynamic_color),
@@ -102,28 +105,26 @@ fun SettingsScreen(
         }
 
         SettingsSection(title = stringResource(R.string.settings_section_practice)) {
-            SettingsSegmentedRow(label = stringResource(R.string.settings_label_number_range)) {
-                DigitRange.entries.forEachIndexed { i, range ->
-                    SegmentedButton(
-                        selected = digitRange == range,
-                        onClick = { onDigitRangeChange(range) },
-                        shape = SegmentedButtonDefaults.itemShape(index = i, count = DigitRange.entries.size),
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                range.label(),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center,
-                            )
-                            Text(
-                                range.caption(),
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
+            SettingsChoiceGroup(
+                label = stringResource(R.string.settings_label_number_range),
+                options = DigitRange.entries,
+                selected = digitRange,
+                onSelect = onDigitRangeChange,
+            ) { range, stacked ->
+                val textAlign = if (stacked) TextAlign.Start else TextAlign.Center
+                Column(horizontalAlignment = if (stacked) Alignment.Start else Alignment.CenterHorizontally) {
+                    Text(
+                        range.label(),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        textAlign = textAlign,
+                    )
+                    Text(
+                        range.caption(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = textAlign,
+                    )
                 }
             }
             Text(
@@ -151,7 +152,7 @@ fun SettingsScreen(
                 }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.app_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(stringResource(R.string.settings_about_version, APP_VERSION), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.settings_about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             Text(stringResource(R.string.settings_about_tagline), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
@@ -198,15 +199,48 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSegmentedRow(
+private fun <T> SettingsChoiceGroup(
     label: String,
-    content: @Composable SingleChoiceSegmentedButtonRowScope.() -> Unit,
+    options: List<T>,
+    selected: T,
+    onSelect: (T) -> Unit,
+    content: @Composable (option: T, stacked: Boolean) -> Unit,
 ) {
-    SettingRow(label, labelModifier = Modifier.semantics { hideFromAccessibility() }) {
-        SingleChoiceSegmentedButtonRow(
-            modifier = Modifier.semantics { contentDescription = label },
-            content = content,
-        )
+    val groupLabel = Modifier.semantics { contentDescription = label }
+    val hideDuplicateLabel = Modifier.semantics { hideFromAccessibility() }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        if (LocalDensity.current.fontScale >= 1.5f && maxWidth < 480.dp) {
+            Column(groupLabel.selectableGroup()) {
+                Text(label, style = MaterialTheme.typography.bodyMedium, modifier = hideDuplicateLabel)
+                options.forEach { option ->
+                    val isSelected = option == selected
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
+                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = isSelected, onClick = null)
+                        content(option, true)
+                    }
+                }
+            }
+        } else {
+            SettingRow(label, labelModifier = hideDuplicateLabel) {
+                SingleChoiceSegmentedButtonRow(modifier = groupLabel) {
+                    options.forEachIndexed { index, option ->
+                        SegmentedButton(
+                            selected = option == selected,
+                            onClick = { onSelect(option) },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                        ) { content(option, false) }
+                    }
+                }
+            }
+        }
     }
 }
 
