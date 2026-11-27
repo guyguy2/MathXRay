@@ -1,7 +1,6 @@
 package com.happypuppy.mathx_ray.domain
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SubtractionModelTest {
@@ -110,20 +109,19 @@ class SubtractionModelTest {
         assertEquals(Stage.Finish, steps.last().stage)
     }
 
-    // Regression: titles were hardcoded "1." .. "5.", so a no-regroup lesson read 1, 2, 4.
-    @Test fun `step titles are numbered sequentially`() {
-        for ((top, bottom) in listOf(555 to 111, 423 to 117, 500 to 270, 312 to 194)) {
-            val steps = generateSteps(top, bottom)
-            steps.forEachIndexed { i, step ->
-                assertTrue("$top-$bottom step $i: ${step.title}", step.title.startsWith("${i + 1}. "))
-            }
-        }
+    @Test fun `regrouped instructions contain the available and removed values`() {
+        val steps = generateSteps(423, 156)
+        assertEquals(SubtractionInstruction.NeedOnes(3, 6), steps[1].instruction)
+        assertEquals(SubtractionInstruction.SubtractOnes(13, 6, regrouped = true), steps[2].instruction)
+        assertEquals(SubtractionInstruction.NeedTens(1, 5), steps[3].instruction)
+        assertEquals(SubtractionInstruction.SubtractTens(11, 5, regrouped = true), steps[4].instruction)
     }
 
-    @Test fun `one digit lesson titles are numbered sequentially`() {
+    @Test fun `one digit lesson finishes with the ones instruction`() {
         val steps = generateSteps(9, 4, DigitRange.One)
         assertEquals(2, steps.size)
-        assertTrue(steps[0].title.startsWith("1. "))
-        assertTrue(steps[1].title.startsWith("2. "))
+        assertEquals(SubtractionInstruction.Start(9, 4, DigitRange.One), steps[0].instruction)
+        assertEquals(SubtractionInstruction.SubtractOnes(9, 4, regrouped = false), steps[1].instruction)
+        assertEquals(Stage.Finish, steps[1].stage)
     }
 }
