@@ -57,10 +57,11 @@ fun MathXRayApp(windowSizeClass: WindowSizeClass, initialSettings: AppSettings? 
     val context = LocalContext.current
     val settingsRepo = remember(context) { SettingsRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
-    // Null until DataStore has emitted, so the range-fit effect below does not run against
-    // the defaults and discard a restored problem before the persisted range is known.
-    // MainActivity passes the already-read first value so the first frame uses the saved
-    // theme instead of the System/dynamic defaults.
+    // MainActivity passes the already-read first value as initialSettings, so normally this is
+    // non-null from the first frame and the saved theme applies immediately. It is null only if
+    // that read timed out or failed; then it stays null until DataStore emits, so the range-fit
+    // effect below does not run against the defaults and discard a restored problem before the
+    // persisted range is known.
     val loadedSettings by settingsRepo.settings.collectAsState(initial = initialSettings)
     val settings = loadedSettings ?: AppSettings()
 
