@@ -18,6 +18,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.FontScale
+import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
@@ -233,6 +236,41 @@ class LayoutResilienceTest {
         val steps = generateAdditionSteps(956, 378)
         setScaled { Box(Modifier.width(360.dp).testTag("panel")) { LessonPanel(steps[variant], variant, steps.size, {}) } }
         assertNoTextOverflows("addition lesson panel", steps.size, containerTag = "panel")
+    }
+
+    @Test fun fourPlaceAdditionProofFitsBesideTheRailAtDoubleFontScale() {
+        val windowSize = DpSize(600.dp, 360.dp)
+        val step = generateAdditionSteps(956, 378).lastIndex
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(windowSize)) {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                    withWindowSize(windowSize) {
+                        MathXRayTheme(dynamicColor = false) {
+                            // At the 600dp breakpoint the rail used 134dp on the Pixel 10.
+                            Box(Modifier.width(466.dp)) {
+                                AdditionScreen(
+                                    wide = true, topInput = 956, bottomInput = 378,
+                                    digitRange = DigitRange.Three, step = step,
+                                    onStepChange = {}, onTopChange = {}, onBottomChange = {},
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("5. Done: 956 + 378 = 1334").assertExists()
+
+        val layouts = textNodes().associate { (_, layout) -> layout.layoutInput.text.text to layout }
+        for (label in listOf("THOUSANDS", "HUNDREDS", "TENS", "ONES")) {
+            val layout = checkNotNull(layouts[label]) { "$label is missing from the proof drawing" }
+            assertEquals("$label must fit on one line", 1, layout.lineCount)
+            assertTrue(
+                "$label needs ${layout.multiParagraph.minIntrinsicWidth}px but has ${layout.size.width}px",
+                layout.multiParagraph.minIntrinsicWidth <= layout.size.width + 1f,
+            )
+            assertFalse("$label is clipped vertically", layout.didOverflowHeight)
+        }
     }
 
     // P1-2: digits and carry labels sit in fixed-size slots; they must not clip at large font scale.
