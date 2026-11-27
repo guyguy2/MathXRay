@@ -9,10 +9,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.lifecycle.lifecycleScope
+import com.happypuppy.mathx_ray.data.AppSettings
 import com.happypuppy.mathx_ray.data.SettingsRepository
 import com.happypuppy.mathx_ray.ui.MathXRayApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val FIRST_READ_TIMEOUT_MS = 1000L
 
 class MainActivity : ComponentActivity() {
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
@@ -35,12 +39,22 @@ class MainActivity : ComponentActivity() {
         })
 
         lifecycleScope.launch {
-            val initialSettings = SettingsRepository(applicationContext).settings.first()
-            setContent {
-                val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
-                MathXRayApp(windowSizeClass = windowSizeClass, initialSettings = initialSettings)
+            // Null (timeout) falls back to MathXRayApp collecting settings itself, as before.
+            var initialSettings: AppSettings? = null
+            try {
+                initialSettings = withTimeoutOrNull(FIRST_READ_TIMEOUT_MS) {
+                    SettingsRepository(applicationContext).settings.first()
+                }
+            } finally {
+                // Always show content and release the hold, even if the read threw or timed out,
+                // so the window can never be left undrawn.
+                val settings = initialSettings
+                setContent {
+                    val windowSizeClass = calculateWindowSizeClass(this@MainActivity)
+                    MathXRayApp(windowSizeClass = windowSizeClass, initialSettings = settings)
+                }
+                firstFrameReady = true
             }
-            firstFrameReady = true
         }
     }
 }
