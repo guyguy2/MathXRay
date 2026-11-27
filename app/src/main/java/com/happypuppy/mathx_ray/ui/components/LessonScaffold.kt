@@ -1,6 +1,7 @@
 package com.happypuppy.mathx_ray.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.dp
 
 private const val MEDIUM_HEIGHT_DP = 480
 private const val LARGE_FONT_SCALE = 1.5f
+private val SideBySideMinWidth = 600.dp
+private val LargeFontSideBySideMinWidth = 840.dp
 
 @Composable
 fun LessonScaffold(
@@ -30,24 +33,30 @@ fun LessonScaffold(
     drawingView: @Composable (Modifier) -> Unit,
     bottomBar: @Composable () -> Unit,
 ) {
+    val largeFont = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val sideBySideMinWidth = if (largeFont) LargeFontSideBySideMinWidth else SideBySideMinWidth
     val content: @Composable ColumnScope.() -> Unit = {
         inputCard()
-        if (wide) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                numericalView(Modifier.weight(1f))
-                drawingView(Modifier.weight(1f))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Use the width left by the rail and padding. The proof can have four place columns.
+            if (wide && maxWidth >= sideBySideMinWidth) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    numericalView(Modifier.weight(1f))
+                    drawingView(Modifier.weight(1f))
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    numericalView(Modifier.fillMaxWidth())
+                    drawingView(Modifier.fillMaxWidth())
+                }
             }
-        } else {
-            numericalView(Modifier.fillMaxWidth())
-            drawingView(Modifier.fillMaxWidth())
         }
     }
 
-    val compactHeight = LocalConfiguration.current.screenHeightDp < MEDIUM_HEIGHT_DP ||
-        LocalDensity.current.fontScale >= LARGE_FONT_SCALE
+    val compactHeight = LocalConfiguration.current.screenHeightDp < MEDIUM_HEIGHT_DP || largeFont
     if (compactHeight) {
         // Let the panel scroll when pinning it would crowd the lesson views.
         Column(
