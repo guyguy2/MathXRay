@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,17 +35,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.DrawingSummary
+import com.happypuppy.mathx_ray.domain.MathOperation
+import com.happypuppy.mathx_ray.domain.MathPlace
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
+import com.happypuppy.mathx_ray.domain.drawingSummary
 import com.happypuppy.mathx_ray.domain.isTenStickSubtracted
 import com.happypuppy.mathx_ray.domain.isTenStickTraded
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
@@ -72,8 +77,9 @@ fun DrawingView(
     val b = state.bottom
     val showHundreds = digitRange == DigitRange.Three
     val showTens = digitRange != DigitRange.One
+    val description = drawingDescription(state.drawingSummary(stage, digitRange))
     Card(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
@@ -112,6 +118,44 @@ fun DrawingView(
         }
     }
 }
+
+@Composable
+internal fun drawingDescription(summary: DrawingSummary): String {
+    val pieces = summary.places.map { place -> pieceCount(place.place, place.pieces + place.regroupedIn) }
+    val separator = stringResource(R.string.a11y_piece_separator)
+    val regroupedIn = if (summary.operation == MathOperation.Addition) {
+        R.string.a11y_pieces_carried_in
+    } else {
+        R.string.a11y_pieces_regrouped_in
+    }
+
+    return buildList {
+        add(stringResource(R.string.a11y_proof_drawing, pieces.joinToString(separator)))
+        for (place in summary.places) {
+            if (place.regroupedIn > 0) {
+                add(stringResource(regroupedIn, pieceCount(place.place, place.regroupedIn)))
+            }
+            if (place.tradedOut > 0) {
+                add(stringResource(R.string.a11y_pieces_traded_out, pieceCount(place.place, place.tradedOut)))
+            }
+            if (place.crossedOut > 0) {
+                add(stringResource(R.string.a11y_pieces_crossed_out, pieceCount(place.place, place.crossedOut)))
+            }
+        }
+    }.joinToString(" ")
+}
+
+@Composable
+private fun pieceCount(place: MathPlace, count: Int): String = pluralStringResource(
+    when (place) {
+        MathPlace.Ones -> R.plurals.a11y_count_ones
+        MathPlace.Tens -> R.plurals.a11y_count_tens
+        MathPlace.Hundreds -> R.plurals.a11y_count_hundreds
+        MathPlace.Thousands -> R.plurals.a11y_count_thousands
+    },
+    count,
+    count,
+)
 
 @Composable
 private fun PlaceColumn(label: String, divider: Boolean, content: @Composable () -> Unit) {
@@ -168,7 +212,7 @@ private fun HundredBlock(isTraded: Boolean, isSubtracted: Boolean) {
         contentAlignment = Alignment.Center,
     ) {
         if (isSubtracted) {
-            Text("X", color = Red600, style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight.Black))
+            Icon(Icons.Rounded.Close, contentDescription = null, tint = Red600, modifier = Modifier.size(16.dp))
         }
         if (isTraded) StrikeBar(color = Red500)
     }

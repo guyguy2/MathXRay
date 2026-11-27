@@ -8,8 +8,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.material3.Text
+import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.ui.theme.Red500
 import kotlin.math.hypot
 
@@ -21,7 +25,11 @@ fun StrikeThroughText(
     modifier: Modifier = Modifier,
     strikeColor: Color = Red500,
 ) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    val description = stringResource(R.string.a11y_crossed_out_digit, text)
+    Box(
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
         Text(text = text, style = style, color = color)
         Canvas(modifier = Modifier.matchParentSize()) {
             val padX = size.width * 0.1f

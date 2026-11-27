@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Math X-Ray</string>
     <string name="app_title">Math X-Ray</string>
 
@@ -17,12 +17,51 @@
     <string name="label_place_ones">ONES</string>
     <string name="label_place_thousands">THOUSANDS</string>
 
+    <!-- Arithmetic operands and digit labels use the same wording at every value. -->
+    <string name="a11y_numerical_subtraction" tools:ignore="PluralsCandidate">Numerical view. %1$d minus %2$d.</string>
+    <string name="a11y_numerical_addition" tools:ignore="PluralsCandidate">Numerical view. %1$d plus %2$d.</string>
+    <string name="a11y_place_hundreds">Hundreds</string>
+    <string name="a11y_place_tens">Tens</string>
+    <string name="a11y_place_ones">Ones</string>
+    <string name="a11y_place_thousands">Thousands</string>
+    <string name="a11y_crossed_out_digit">%1$s, crossed out</string>
+    <string name="a11y_digit_written" tools:ignore="PluralsCandidate">%1$s: %2$d written.</string>
+    <string name="a11y_digit_replaced" tools:ignore="PluralsCandidate">%1$s: %2$d crossed out, %3$d written.</string>
+    <string name="a11y_column_subtraction" tools:ignore="PluralsCandidate">%1$s: %2$d minus %3$d equals %4$d.</string>
+    <string name="a11y_column_addition" tools:ignore="PluralsCandidate">%1$s: %2$d plus %3$d equals %4$d.</string>
+    <string name="a11y_column_addition_with_carry" tools:ignore="PluralsCandidate">%1$s: %2$d plus %3$d plus %4$d carried in equals %5$d.</string>
+    <string name="a11y_carry_out">Write %1$d in %2$s, carry %3$d to %4$s.</string>
+    <string name="a11y_answer">Answer: %1$d.</string>
+    <string name="a11y_proof_drawing">X-ray proof drawing. %1$s.</string>
+    <string name="a11y_piece_separator">", "</string>
+    <string name="a11y_pieces_regrouped_in">%1$s regrouped in.</string>
+    <string name="a11y_pieces_carried_in">%1$s carried in.</string>
+    <string name="a11y_pieces_traded_out">%1$s traded away.</string>
+    <string name="a11y_pieces_crossed_out">%1$s crossed out.</string>
+    <plurals name="a11y_count_hundreds">
+        <item quantity="one">%d hundred</item>
+        <item quantity="other">%d hundreds</item>
+    </plurals>
+    <plurals name="a11y_count_tens">
+        <item quantity="one">%d ten</item>
+        <item quantity="other">%d tens</item>
+    </plurals>
+    <plurals name="a11y_count_ones">
+        <item quantity="one">%d one</item>
+        <item quantity="other">%d ones</item>
+    </plurals>
+    <plurals name="a11y_count_thousands">
+        <item quantity="one">%d thousand</item>
+        <item quantity="other">%d thousands</item>
+    </plurals>
+
     <string name="input_label_top">Top</string>
     <string name="input_label_bottom">Bottom</string>
     <string name="input_clear">Clear</string>
     <string name="separator_subtract">−</string>
     <string name="separator_add">+</string>
 
+    <string name="lesson_start_over">Start over</string>
     <string name="lesson_step_progress">Step %1$d of %2$d</string>
     <string name="lesson_step_complete">Step complete</string>
     <string name="lesson_step_in_progress">Step in progress</string>

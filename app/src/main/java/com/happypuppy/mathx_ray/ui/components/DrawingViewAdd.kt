@@ -31,6 +31,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -42,6 +44,7 @@ import com.happypuppy.mathx_ray.domain.AdditionDisplayState
 import com.happypuppy.mathx_ray.domain.AdditionStage
 import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.additionDisplayState
+import com.happypuppy.mathx_ray.domain.drawingSummary
 import com.happypuppy.mathx_ray.ui.theme.Blue400
 import com.happypuppy.mathx_ray.ui.theme.Blue600
 import com.happypuppy.mathx_ray.ui.theme.Emerald500
@@ -69,8 +72,10 @@ fun DrawingViewAdd(
     val showTens = digitRange != DigitRange.One ||
         carriedToTens > 0 || a.tens + b.tens > 0
 
+    val description = drawingDescription(state.drawingSummary(digitRange))
+
     Card(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),

@@ -124,7 +124,7 @@ private fun NumField(
     }
     val shakeAndBuzz = {
         clampPulse++
-        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        haptics.performHapticFeedback(HapticFeedbackType.Reject)
     }
     val commit = {
         val committed = commitNumFieldInput(text, min, max, fallback = value)
@@ -154,7 +154,7 @@ private fun NumField(
         trailingIcon = if (text.isNotEmpty()) {
             {
                 IconButton(onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                     text = ""
                     // Keep focus in the field so losing it later commits (or restores) a value.
                     focusRequester.requestFocus()

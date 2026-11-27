@@ -150,7 +150,7 @@ class LayoutResilienceTest {
     }
 
     private fun textNodes(): List<Pair<SemanticsNode, TextLayoutResult>> =
-        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult))
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult), useUnmergedTree = true)
             .fetchSemanticsNodes()
             .map { node ->
                 val results = mutableListOf<TextLayoutResult>()
@@ -166,7 +166,9 @@ class LayoutResilienceTest {
             for (v in 0 until variants) {
                 show(scale, v)
                 val container = containerTag?.let { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
-                for ((node, layout) in textNodes()) {
+                val layouts = textNodes()
+                assertTrue("$what must have text layouts to check", layouts.isNotEmpty())
+                for ((node, layout) in layouts) {
                     val input = layout.layoutInput
                     val where = "$what (variant $v): '${input.text.text}' at font scale $scale"
                     assertFalse("$where is clipped vertically", layout.didOverflowHeight)
@@ -221,7 +223,7 @@ class LayoutResilienceTest {
         assertNoTextOverflows("addition numerical view")
     }
 
-    private fun centerX(text: String): Float = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.center.x
+    private fun centerX(text: String): Float = rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.center.x
 
     private fun assertSameColumn(what: String, scale: Float, texts: List<String>) {
         val centers = texts.map { centerX(it) }

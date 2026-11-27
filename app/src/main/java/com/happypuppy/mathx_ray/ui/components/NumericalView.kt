@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Info
@@ -24,17 +23,25 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.domain.MathOperation
+import com.happypuppy.mathx_ray.domain.MathPlace
+import com.happypuppy.mathx_ray.domain.NumericalSummary
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
+import com.happypuppy.mathx_ray.domain.numericalSummary
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.BigDigit
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
-import com.happypuppy.mathx_ray.ui.theme.Red500
 import com.happypuppy.mathx_ray.ui.theme.SmallLabel
 
 @Composable
@@ -59,12 +66,14 @@ fun NumericalView(
 ) {
     val t = state.top
     val b = state.bottom
-    val slot = 44.dp
+    val slot = numericalSlotWidth()
     val onBg = MaterialTheme.colorScheme.onSurface
     val primary = MaterialTheme.colorScheme.primary
+    val carryColor = MaterialTheme.colorScheme.error
+    val description = numericalDescription(state.numericalSummary(stage))
 
     Card(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics { contentDescription = description },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
@@ -84,8 +93,8 @@ fun NumericalView(
                 horizontalAlignment = Alignment.End,
             ) {
                 Row(horizontalArrangement = Arrangement.End) {
-                    Slot(slot) { if (state.ungroupedTens) Text((t.hundreds - 1).toString(), style = SmallLabel, color = Red500) }
-                    Slot(slot) { if (state.ungroupedTens) Text((state.currentTens + 10).toString(), style = SmallLabel, color = Red500) }
+                    Slot(slot) { if (state.ungroupedTens) Text((t.hundreds - 1).toString(), style = SmallLabel, color = carryColor) }
+                    Slot(slot) { if (state.ungroupedTens) Text((state.currentTens + 10).toString(), style = SmallLabel, color = carryColor) }
                     Slot(slot) {}
                 }
                 Row(horizontalArrangement = Arrangement.End) {
@@ -93,13 +102,13 @@ fun NumericalView(
                     Slot(slot) {
                         if (state.ungroupedOnes) {
                             if (state.needsUngroupTens && stage == Stage.Finish) {
-                                StrikeThroughText((t.tens - 1).toString(), SmallLabel, Red500)
+                                StrikeThroughText((t.tens - 1).toString(), SmallLabel, carryColor)
                             } else {
-                                Text((t.tens - 1).toString(), style = SmallLabel, color = Red500)
+                                Text((t.tens - 1).toString(), style = SmallLabel, color = carryColor)
                             }
                         }
                     }
-                    Slot(slot) { if (state.ungroupedOnes) Text((t.ones + 10).toString(), style = SmallLabel, color = Red500) }
+                    Slot(slot) { if (state.ungroupedOnes) Text((t.ones + 10).toString(), style = SmallLabel, color = carryColor) }
                 }
                 Row(horizontalArrangement = Arrangement.End) {
                     Slot(slot, 52.dp) {
@@ -162,9 +171,70 @@ fun NumericalView(
 }
 
 @Composable
-private fun Slot(width: androidx.compose.ui.unit.Dp, height: androidx.compose.ui.unit.Dp = 22.dp, content: @Composable () -> Unit) {
-    Box(modifier = Modifier.widthIn(min = width).heightIn(min = height), contentAlignment = Alignment.Center) { content() }
+internal fun Slot(width: Dp, height: Dp = 22.dp, content: @Composable () -> Unit) {
+    Box(modifier = Modifier.width(width).heightIn(min = height), contentAlignment = Alignment.Center) { content() }
 }
+
+@Composable
+internal fun numericalSlotWidth(): Dp {
+    val measurer = rememberTextMeasurer()
+    // Both styles are monospace. Regrouped values can take two characters.
+    val digit = measurer.measure("0", BigDigit).size.width
+    val regroup = measurer.measure("00", SmallLabel).size.width
+    return with(LocalDensity.current) { maxOf(44.dp.roundToPx(), digit, regroup).toDp() }
+}
+
+@Composable
+internal fun numericalDescription(summary: NumericalSummary): String {
+    val subtraction = summary.operation == MathOperation.Subtraction
+    val problem = if (subtraction) R.string.a11y_numerical_subtraction else R.string.a11y_numerical_addition
+
+    return buildList {
+        add(stringResource(problem, summary.top, summary.bottom))
+        for (change in summary.changes) {
+            val place = mathPlaceTitle(change.place)
+            add(
+                if (change.crossedOut == null) {
+                    stringResource(R.string.a11y_digit_written, place, change.replacement)
+                } else {
+                    stringResource(R.string.a11y_digit_replaced, place, change.crossedOut, change.replacement)
+                },
+            )
+        }
+        for (column in summary.columns) {
+            val place = mathPlaceTitle(column.place)
+            add(
+                when {
+                    subtraction -> stringResource(
+                        R.string.a11y_column_subtraction, place, column.left, column.right, column.result,
+                    )
+                    column.carryIn > 0 -> stringResource(
+                        R.string.a11y_column_addition_with_carry,
+                        place, column.left, column.right, column.carryIn, column.result,
+                    )
+                    else -> stringResource(
+                        R.string.a11y_column_addition, place, column.left, column.right, column.result,
+                    )
+                },
+            )
+            if (column.carryOut > 0) {
+                val target = mathPlaceTitle(MathPlace.entries[column.place.ordinal + 1])
+                add(stringResource(R.string.a11y_carry_out, column.result % 10, place, column.carryOut, target))
+            }
+        }
+        summary.result?.let { add(stringResource(R.string.a11y_answer, it)) }
+    }.joinToString(" ")
+}
+
+@Composable
+private fun mathPlaceTitle(place: MathPlace): String = stringResource(
+    when (place) {
+        MathPlace.Ones -> R.string.a11y_place_ones
+        MathPlace.Tens -> R.string.a11y_place_tens
+        MathPlace.Hundreds -> R.string.a11y_place_hundreds
+        MathPlace.Thousands -> R.string.a11y_place_thousands
+    },
+)
 
 @Preview(showBackground = true, widthDp = 420, heightDp = 520)
 @Preview(name = "font scale 2.0", showBackground = true, fontScale = 2f, widthDp = 420)

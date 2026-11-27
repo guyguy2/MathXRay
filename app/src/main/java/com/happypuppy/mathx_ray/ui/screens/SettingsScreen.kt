@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -22,12 +23,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SingleChoiceSegmentedButtonRowScope
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -77,45 +84,44 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SettingsSection(title = stringResource(R.string.settings_section_appearance)) {
-            SettingRow(label = stringResource(R.string.settings_label_theme)) {
-                SingleChoiceSegmentedButtonRow {
-                    ThemeMode.entries.forEachIndexed { i, mode ->
-                        SegmentedButton(
-                            selected = themeMode == mode,
-                            onClick = { onThemeModeChange(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index = i, count = ThemeMode.entries.size),
-                        ) { Text(mode.label()) }
-                    }
+            SettingsSegmentedRow(label = stringResource(R.string.settings_label_theme)) {
+                ThemeMode.entries.forEachIndexed { i, mode ->
+                    SegmentedButton(
+                        selected = themeMode == mode,
+                        onClick = { onThemeModeChange(mode) },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = ThemeMode.entries.size),
+                    ) { Text(mode.label()) }
                 }
             }
-            SettingRow(label = stringResource(R.string.settings_label_dynamic_color)) {
-                Switch(checked = dynamicColor, onCheckedChange = onDynamicColorChange)
+            SettingRow(
+                label = stringResource(R.string.settings_label_dynamic_color),
+                modifier = Modifier.toggleable(dynamicColor, role = Role.Switch, onValueChange = onDynamicColorChange),
+            ) {
+                Switch(checked = dynamicColor, onCheckedChange = null)
             }
         }
 
         SettingsSection(title = stringResource(R.string.settings_section_practice)) {
-            SettingRow(label = stringResource(R.string.settings_label_number_range)) {
-                SingleChoiceSegmentedButtonRow {
-                    DigitRange.entries.forEachIndexed { i, range ->
-                        SegmentedButton(
-                            selected = digitRange == range,
-                            onClick = { onDigitRangeChange(range) },
-                            shape = SegmentedButtonDefaults.itemShape(index = i, count = DigitRange.entries.size),
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(
-                                    range.label(),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.SemiBold,
-                                    textAlign = TextAlign.Center,
-                                )
-                                Text(
-                                    range.caption(),
-                                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
+            SettingsSegmentedRow(label = stringResource(R.string.settings_label_number_range)) {
+                DigitRange.entries.forEachIndexed { i, range ->
+                    SegmentedButton(
+                        selected = digitRange == range,
+                        onClick = { onDigitRangeChange(range) },
+                        shape = SegmentedButtonDefaults.itemShape(index = i, count = DigitRange.entries.size),
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                range.label(),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                range.caption(),
+                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center,
+                            )
                         }
                     }
                 }
@@ -180,6 +186,7 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 title.uppercase(),
+                modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Bold,
@@ -189,14 +196,33 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingRow(label: String, control: @Composable () -> Unit) {
+private fun SettingsSegmentedRow(
+    label: String,
+    content: @Composable SingleChoiceSegmentedButtonRowScope.() -> Unit,
+) {
+    SettingRow(label, labelModifier = Modifier.semantics { hideFromAccessibility() }) {
+        SingleChoiceSegmentedButtonRow(
+            modifier = Modifier.semantics { contentDescription = label },
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun SettingRow(
+    label: String,
+    modifier: Modifier = Modifier,
+    labelModifier: Modifier = Modifier,
+    control: @Composable () -> Unit,
+) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = labelModifier.padding(end = 12.dp))
         control()
     }
 }
