@@ -14,15 +14,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
-import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -42,13 +46,18 @@ import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Layout regressions from docs/AUDIT.md P1-1 (short windows), P1-2 (large font scale) and P1-6 (IME).
- * Each test fails against the layout before the Step 2 fix.
+ * Layout regressions from docs/AUDIT.md P1-1 (short windows) and P1-2 (large font scale).
+ * Failing before the Step 2 fix: the two `PanelScrollsWithContentOnShortWindow` tests, the two
+ * `StepTextIsNotTruncated` tests and the two `DigitsAreNotClipped` tests.
+ * Passing before and after, as regression guards: the two `PanelStaysPinnedOnTallWindow` tests and
+ * the column alignment tests.
+ * Not covered: the keyboard (P1-6), which needs a real IME; it was checked with emulator screenshots.
  */
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @RunWith(AndroidJUnit4::class)
@@ -100,53 +109,87 @@ class LayoutResilienceTest {
     // P1-1: on a landscape phone the pinned panel used to leave no room for the views.
     @Test fun subtractionPanelScrollsWithContentOnShortWindow() {
         setSubtraction(landscapePhone)
+        rule.waitForIdle()
         rule.onNode(insideVerticalScroll).assertExists()
     }
 
     @Test fun additionPanelScrollsWithContentOnShortWindow() {
         setAddition(landscapePhone)
+        rule.waitForIdle()
         rule.onNode(insideVerticalScroll).assertExists()
     }
 
     // The pinned panel is still the right layout when the window is tall enough.
     @Test fun subtractionPanelStaysPinnedOnTallWindow() {
         setSubtraction(portraitPhone)
+        rule.waitForIdle()
         rule.onNode(hasText("Check the Ones")).assertExists()
         rule.onNode(insideVerticalScroll).assertDoesNotExist()
     }
 
     @Test fun additionPanelStaysPinnedOnTallWindow() {
         setAddition(portraitPhone)
+        rule.waitForIdle()
         rule.onNode(hasText("Check the Ones")).assertExists()
         rule.onNode(insideVerticalScroll).assertDoesNotExist()
     }
 
     private var fontScale by mutableFloatStateOf(1f)
+    private var variant by mutableIntStateOf(0)
 
     private fun setScaled(content: @Composable () -> Unit) {
         rule.setContent { MathXRayTheme(dynamicColor = false) { withFontScale(fontScale, content) } }
     }
 
-    private fun textLayouts(): List<Pair<String, TextLayoutResult>> {
-        val nodes = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult)).fetchSemanticsNodes()
-        return nodes.map { node ->
-            val results = mutableListOf<TextLayoutResult>()
-            node.config[SemanticsActions.GetTextLayoutResult].action!!(results)
-            results.first().layoutInput.text.text to results.first()
+    private fun show(scale: Float, v: Int = 0) {
+        rule.runOnIdle {
+            fontScale = scale
+            variant = v
         }
+        rule.waitForIdle()
     }
 
-    private var variant by mutableIntStateOf(0)
+    private fun textNodes(): List<Pair<SemanticsNode, TextLayoutResult>> =
+        rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult))
+            .fetchSemanticsNodes()
+            .map { node ->
+                val results = mutableListOf<TextLayoutResult>()
+                node.config[SemanticsActions.GetTextLayoutResult].action!!(results)
+                node to results.first()
+            }
 
-    // Checks every text node at font scales 1.0, 1.3 and 2.0, for each of [variants] states of `variant`.
-    private fun assertNoTextOverflows(what: String, variants: Int = 1) {
+    // Checks every text node at font scales 1.0, 1.3 and 2.0, for each of [variants] states of `variant`:
+    // not clipped in either direction, as many lines as it would need if it could grow freely, and
+    // (when [containerTag] is given) inside that container.
+    private fun assertNoTextOverflows(what: String, variants: Int = 1, containerTag: String? = null) {
         for (scale in listOf(1.0f, 1.3f, 2.0f)) {
             for (v in 0 until variants) {
-                fontScale = scale
-                variant = v
-                rule.waitForIdle()
-                for ((text, layout) in textLayouts()) {
-                    assertFalse("$what (variant $v): '$text' clipped at font scale $scale", layout.didOverflowHeight)
+                show(scale, v)
+                val container = containerTag?.let { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+                for ((node, layout) in textNodes()) {
+                    val input = layout.layoutInput
+                    val where = "$what (variant $v): '${input.text.text}' at font scale $scale"
+                    assertFalse("$where is clipped vertically", layout.didOverflowHeight)
+                    // The longest word must fit on a line; otherwise it is broken or clipped horizontally.
+                    assertTrue(
+                        "$where is too wide for its box: ${layout.multiParagraph.minIntrinsicWidth} > ${layout.size.width}",
+                        layout.multiParagraph.minIntrinsicWidth <= layout.size.width + 1f,
+                    )
+                    val free = TextMeasurer(input.fontFamilyResolver, input.density, input.layoutDirection).measure(
+                        text = input.text,
+                        style = input.style,
+                        softWrap = input.softWrap,
+                        constraints = Constraints(maxWidth = input.constraints.maxWidth),
+                    )
+                    assertEquals("$where shows ${layout.lineCount} lines but needs ${free.lineCount}", free.lineCount, layout.lineCount)
+                    if (container != null) {
+                        val b = node.boundsInRoot
+                        assertTrue(
+                            "$where is outside its container: $b vs $container",
+                            b.left >= container.left - 1f && b.right <= container.right + 1f &&
+                                b.top >= container.top - 1f && b.bottom <= container.bottom + 1f,
+                        )
+                    }
                 }
             }
         }
@@ -155,14 +198,14 @@ class LayoutResilienceTest {
     // P1-2: the step text is the lesson; it must never be cut off.
     @Test fun subtractionStepTextIsNotTruncated() {
         val steps = generateSteps(423, 156)
-        setScaled { Box(Modifier.width(360.dp)) { LessonPanel(steps[variant], variant, steps.size, {}) } }
-        assertNoTextOverflows("subtraction lesson panel", steps.size)
+        setScaled { Box(Modifier.width(360.dp).testTag("panel")) { LessonPanel(steps[variant], variant, steps.size, {}) } }
+        assertNoTextOverflows("subtraction lesson panel", steps.size, containerTag = "panel")
     }
 
     @Test fun additionStepTextIsNotTruncated() {
         val steps = generateAdditionSteps(956, 378)
-        setScaled { Box(Modifier.width(360.dp)) { LessonPanel(steps[variant], variant, steps.size, {}) } }
-        assertNoTextOverflows("addition lesson panel", steps.size)
+        setScaled { Box(Modifier.width(360.dp).testTag("panel")) { LessonPanel(steps[variant], variant, steps.size, {}) } }
+        assertNoTextOverflows("addition lesson panel", steps.size, containerTag = "panel")
     }
 
     // P1-2: digits and carry labels sit in fixed-size slots; they must not clip at large font scale.
@@ -178,21 +221,36 @@ class LayoutResilienceTest {
         assertNoTextOverflows("addition numerical view")
     }
 
+    private fun centerX(text: String): Float = rule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.center.x
+
+    private fun assertSameColumn(what: String, scale: Float, texts: List<String>) {
+        val centers = texts.map { centerX(it) }
+        texts.forEachIndexed { i, t ->
+            assertEquals("$what: '$t' is not in the column of '${texts[0]}' at font scale $scale", centers[0], centers[i], 0.5f)
+        }
+    }
+
     // P1-2: growing slots must not break column alignment between rows (hundreds, tens, ones).
     @Test fun subtractionColumnsStayAligned() {
         val state = subtractionDisplayState(987, 654, Stage.Start)
         setScaled { Column(Modifier.width(360.dp)) { NumericalView(state, Stage.Start, 987, 654) } }
         for (scale in listOf(1.0f, 1.3f, 2.0f)) {
-            fontScale = scale
-            rule.waitForIdle()
-            for ((top, bottom) in listOf("9" to "6", "8" to "5", "7" to "4")) {
-                val a = rule.onNodeWithText(top).getBoundsInRoot()
-                val b = rule.onNodeWithText(bottom).getBoundsInRoot()
-                assertEquals(
-                    "column $top/$bottom misaligned at font scale $scale",
-                    (a.left + a.right).value / 2, (b.left + b.right).value / 2, 0.5f,
-                )
-            }
+            show(scale)
+            assertSameColumn("hundreds", scale, listOf("9", "6"))
+            assertSameColumn("tens", scale, listOf("8", "5"))
+            assertSameColumn("ones", scale, listOf("7", "4"))
+        }
+    }
+
+    // P1-2: the small carry labels and the big digits live in differently sized slots, so a label must
+    // still sit in the same column as the digits below it.
+    @Test fun subtractionCarryLabelsAlignWithDigitColumns() {
+        val state = subtractionDisplayState(423, 156, Stage.SubtractOnes)
+        setScaled { Column(Modifier.width(360.dp)) { NumericalView(state, Stage.SubtractOnes, 423, 156) } }
+        for (scale in listOf(1.0f, 1.3f, 2.0f)) {
+            show(scale)
+            // ones column: carry label 13 (3 + 10), top digit 3, bottom digit 6, result digit 7
+            assertSameColumn("ones", scale, listOf("13", "3", "6", "7"))
         }
     }
 }
