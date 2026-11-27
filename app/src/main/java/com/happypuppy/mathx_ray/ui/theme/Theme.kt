@@ -1,6 +1,10 @@
 package com.happypuppy.mathx_ray.ui.theme
 
-import android.app.Activity
+import android.graphics.drawable.ColorDrawable
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.LocalActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -8,11 +12,17 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.core.view.WindowCompat
+import android.graphics.Color as AndroidColor
+
+// Same values as androidx.activity's default navigation bar scrims for enableEdgeToEdge().
+// Plain ints, not Color.argb(), so loading this file stays safe in JVM unit tests.
+private const val NavigationBarLightScrim = 0xE6FFFFFF.toInt()
+private const val NavigationBarDarkScrim = 0x801B1B1B.toInt()
 
 internal val LightColorScheme = lightColorScheme(
     primary = Indigo600,
@@ -69,12 +79,24 @@ fun MathXRayTheme(
         else -> LightColorScheme
     }
     val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val activity = view.context as? Activity
-            activity?.window?.let { window ->
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
-            }
+    val activity = LocalActivity.current as? ComponentActivity
+    if (!view.isInEditMode && activity != null) {
+        val windowBackground = colorScheme.background.toArgb()
+        // The in-app Light/Dark override can differ from the system setting, so the bar icon
+        // style, the navigation scrim and the window background all follow darkTheme here.
+        DisposableEffect(activity, darkTheme, windowBackground) {
+            activity.enableEdgeToEdge(
+                statusBarStyle = SystemBarStyle.auto(
+                    AndroidColor.TRANSPARENT,
+                    AndroidColor.TRANSPARENT,
+                ) { darkTheme },
+                navigationBarStyle = SystemBarStyle.auto(
+                    NavigationBarLightScrim,
+                    NavigationBarDarkScrim,
+                ) { darkTheme },
+            )
+            activity.window.setBackgroundDrawable(ColorDrawable(windowBackground))
+            onDispose {}
         }
     }
     MaterialTheme(
