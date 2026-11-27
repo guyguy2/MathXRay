@@ -1,11 +1,10 @@
 package com.happypuppy.mathx_ray
 
+import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -13,6 +12,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsNode
@@ -59,7 +59,6 @@ import org.junit.runner.RunWith
  * the column alignment tests.
  * Not covered: the keyboard (P1-6), which needs a real IME; it was checked with emulator screenshots.
  */
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @RunWith(AndroidJUnit4::class)
 class LayoutResilienceTest {
 
@@ -78,15 +77,28 @@ class LayoutResilienceTest {
         CompositionLocalProvider(LocalDensity provides Density(d.density, scale)) { content() }
     }
 
-    private fun setSubtraction(size: DpSize) {
+    @Composable
+    private fun withWindowSize(size: DpSize, content: @Composable () -> Unit) {
+        val configuration = Configuration(LocalConfiguration.current).apply {
+            screenWidthDp = size.width.value.toInt()
+            screenHeightDp = size.height.value.toInt()
+        }
+        CompositionLocalProvider(LocalConfiguration provides configuration) {
+            Box(Modifier.requiredSize(size)) { content() }
+        }
+    }
+
+    private fun setSubtraction(size: DpSize, step: Int = 0) {
         rule.setContent {
             MathXRayTheme(dynamicColor = false) {
-                Box(Modifier.requiredSize(size)) {
-                    SubtractionScreen(
-                        windowSizeClass = WindowSizeClass.calculateFromSize(size),
-                        topInput = 423, bottomInput = 156, digitRange = DigitRange.Three, step = 0,
-                        onStepChange = {}, onTopChange = {}, onBottomChange = {},
-                    )
+                withFontScale(fontScale) {
+                    withWindowSize(size) {
+                        SubtractionScreen(
+                            wide = size.width >= 600.dp,
+                            topInput = 423, bottomInput = 156, digitRange = DigitRange.Three, step = step,
+                            onStepChange = {}, onTopChange = {}, onBottomChange = {},
+                        )
+                    }
                 }
             }
         }
@@ -95,9 +107,9 @@ class LayoutResilienceTest {
     private fun setAddition(size: DpSize) {
         rule.setContent {
             MathXRayTheme(dynamicColor = false) {
-                Box(Modifier.requiredSize(size)) {
+                withWindowSize(size) {
                     AdditionScreen(
-                        windowSizeClass = WindowSizeClass.calculateFromSize(size),
+                        wide = size.width >= 600.dp,
                         topInput = 256, bottomInput = 378, digitRange = DigitRange.Three, step = 0,
                         onStepChange = {}, onTopChange = {}, onBottomChange = {},
                     )
@@ -132,6 +144,19 @@ class LayoutResilienceTest {
         rule.waitForIdle()
         rule.onNode(hasText("Check the Ones")).assertExists()
         rule.onNode(insideVerticalScroll).assertDoesNotExist()
+    }
+
+    @Test fun subtractionPanelScrollsAtLargeFontScaleOnTallWindow() {
+        setSubtraction(DpSize(360.dp, 740.dp), step = 1)
+        val advance = hasText("Ungroup Tens")
+        val insideScroll = advance and hasAnyAncestor(verticalScroll)
+
+        show(1.3f)
+        rule.onNode(advance).assertExists()
+        rule.onNode(insideScroll).assertDoesNotExist()
+
+        show(2f)
+        rule.onNode(insideScroll).assertExists()
     }
 
     private var fontScale by mutableFloatStateOf(1f)
