@@ -101,8 +101,8 @@
   - Verify Account-level CI service account permissions (`play-ci-testing`, `play-ci-production`).
 - [x] **Privacy Policy & Parent-Safe About:**
   - Published `docs/privacy.html` via GitHub Pages (`https://guyguy2.github.io/MathXRay/privacy.html`) and added a parent-safe Privacy Policy link (`ParentGateDialog` adult multiplication gate + `ActivityNotFoundException` fallback) in `SettingsScreen`.
-- [ ] **Upload Keystore:**
-  - Generate `~/.config/android-cicd/keystores/key_mathXRay.p12` (PKCS12, alias `upload`), back up in LastPass + Dropbox, configure local git-ignored `keystore.properties`.
+- [x] **Upload Keystore:**
+  - Generated `~/.config/android-cicd/keystores/key_mathXRay.p12` (PKCS12, RSA 4096-bit, alias `upload`, SHA-256 `E8:93:CE:E9:58:3C:20:71:9D:6E:D0:C6:7A:4A:81:11:58:D7:64:4B:61:DD:A1:A7:67:39:A3:7B:59:13:29:58`), saved password in macOS Login Keychain (`android-cicd:com.happypuppy.mathx_ray` / `upload`), configured git-ignored `keystore.properties`, and built/verified signed `1.0.0 (1)` AAB (`~/.local/share/android-cicd/artifacts/com.happypuppy.mathx_ray/1/app-release.aab`). *(Still back up `.p12` + password in LastPass & Dropbox.)*
 - [ ] **Store Listing & Graphics:**
   - Update [docs/play-store-listing.md](play-store-listing.md) (accurate button labels, `HappyPuppyApps`, Privacy Policy URL, support email).
   - Produce `512x512` hi-res icon, `1024x500` feature graphic, and phone + 7"/10" tablet screenshots from `Pixel_10`.
