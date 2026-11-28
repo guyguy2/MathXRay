@@ -172,6 +172,13 @@
     <string name="settings_about_tagline">Visual subtraction and addition with proof drawings.</string>
     <string name="settings_about_privacy_title">Privacy</string>
     <string name="settings_about_privacy_body">Math X-Ray stores your preferences on this device. Android can back them up or transfer them according to your system settings.</string>
+    <string name="settings_about_privacy_policy_link">Read full Privacy Policy</string>
+    <string name="parent_gate_title">Parents &amp; Guardians</string>
+    <string name="parent_gate_prompt">Ask a grown-up before opening an external webpage. Solve to open the Privacy Policy:</string>
+    <string name="parent_gate_equation">%1$d &#215; %2$d = ?</string>
+    <string name="parent_gate_try_again">Not quite &#8212; try this one:</string>
+    <string name="parent_gate_cancel">Cancel</string>
+    <string name="parent_gate_browser_unavailable">No web browser found. Visit %1$s on any browser.</string>
     <string name="settings_about_licenses_title">Open-source licenses</string>
     <string name="settings_about_licenses_body">Built with Jetpack Compose, Material 3, AndroidX DataStore, and Kotlin Coroutines (Apache License 2.0), plus Nunito and JetBrains Mono fonts (SIL Open Font License 1.1).</string>
 

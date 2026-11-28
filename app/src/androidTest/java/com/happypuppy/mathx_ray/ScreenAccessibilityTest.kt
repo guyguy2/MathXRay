@@ -16,6 +16,8 @@ import androidx.compose.ui.test.junit4.accessibility.enableAccessibilityChecks
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.tryPerformAccessibilityChecks
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -23,15 +25,18 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.ParentGateChallenge
 import com.happypuppy.mathx_ray.domain.ThemeMode
 import com.happypuppy.mathx_ray.ui.components.AdditionChallengeSheet
 import com.happypuppy.mathx_ray.ui.components.SubtractionChallengeSheet
 import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
+import com.happypuppy.mathx_ray.ui.screens.ParentGateDialog
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
 import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
 import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -156,6 +161,28 @@ class ScreenAccessibilityTest {
         checkAllWindows()
         rule.runOnIdle { dark = true }
         checkAllWindows()
+
+        // Tapping Privacy Policy opens the parent-safe gate dialog and passes ATF.
+        rule.onNodeWithText("Read full Privacy Policy").performScrollTo().performClick()
+        rule.onNodeWithText("Parents & Guardians").assertIsDisplayed()
+        checkAllWindows()
+    }
+
+    @Test
+    fun parentGateDialog_requiresCorrectAnswerAndPassesAccessibilityChecks() {
+        var passed = 0
+        rule.setContent {
+            MathXRayTheme(darkTheme = false, dynamicColor = false) {
+                ParentGateDialog(
+                    onPassed = { passed++ },
+                    onDismiss = {},
+                    initialChallenge = ParentGateChallenge(left = 7, right = 8, choices = listOf(54, 56, 64)),
+                )
+            }
+        }
+        checkAllWindows()
+        rule.onNodeWithText("56").performClick()
+        assertEquals(1, passed)
     }
 
     @Test
