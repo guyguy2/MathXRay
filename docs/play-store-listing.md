@@ -76,10 +76,10 @@ Android 12 (API 31) or later.
 
 ## Contact and policy
 
-- **Developer name:** Happy Puppy (placeholder — confirm before publishing)
+- **Developer name:** HappyPuppyApps
 - **App website:** https://github.com/guyguy2/MathXRay
-- **Support email:** _TBD_
-- **Privacy policy URL:** _TBD — required by Play Console even though no data is collected._
+- **Support email:** *(use HappyPuppyApps Play Console developer contact)*
+- **Privacy policy URL:** https://guyguy2.github.io/MathXRay/privacy.html
 
 ## Data safety form
 

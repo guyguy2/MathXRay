@@ -99,8 +99,8 @@
 - [ ] **Play Console App Content & Declarations:**
   - Complete App Content declarations: Privacy Policy URL, Ads (`No`), Content Rating (IARC `Everyone`), Target Audience & Kids/Families (`6-8`, `9-12`, `13+`), Data Safety (`No data collected or shared`), Government/Health/Financial (`No`).
   - Verify Account-level CI service account permissions (`play-ci-testing`, `play-ci-production`).
-- [ ] **Privacy Policy & Parent-Safe About:**
-  - Publish `privacy.html` via GitHub Pages (`https://guyguy2.github.io/MathXRay/privacy.html`) and add a parent-safe Privacy Policy link in `SettingsScreen`.
+- [x] **Privacy Policy & Parent-Safe About:**
+  - Published `docs/privacy.html` via GitHub Pages (`https://guyguy2.github.io/MathXRay/privacy.html`) and added a parent-safe Privacy Policy link (`ParentGateDialog` adult multiplication gate + `ActivityNotFoundException` fallback) in `SettingsScreen`.
 - [ ] **Upload Keystore:**
   - Generate `~/.config/android-cicd/keystores/key_mathXRay.p12` (PKCS12, alias `upload`), back up in LastPass + Dropbox, configure local git-ignored `keystore.properties`.
 - [ ] **Store Listing & Graphics:**
