@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Project
 
-Math X-Ray is a single-module Android app (`:app`, package `com.happypuppy.mathx_ray`) that teaches 1- to 3-digit subtraction and addition step by step by pairing the standard vertical algorithm with an X-Ray proof drawing of hundreds-blocks, tens-sticks, and ones-dots. Stack: Kotlin `2.3.21`, Jetpack Compose (BOM `2026.04.01`) + Material 3 + `material3-window-size-class`, DataStore Preferences (`settings`), Kotlin Coroutines. No network layer, no Room database, no DI framework. `minSdk 31`, `compileSdk 36` (AGP `9.2.0` `release(36)` block), `targetSdk 36`, Gradle `9.4.1`, JVM 11. Source root: `app/src/main/java/com/happypuppy/mathx_ray`.
+Math X-Ray is a single-module Android app (`:app`, package `com.happypuppy.mathx_ray`) that teaches 1- to 3-digit subtraction and addition step by step by pairing the standard vertical algorithm with an X-Ray proof drawing of hundreds-blocks, tens-sticks, and ones-dots. Stack: Kotlin `2.4.21`, Jetpack Compose (BOM `2026.11.01`) + Material 3, `core-splashscreen 1.2.0`, DataStore Preferences (`settings`), Kotlin Coroutines. No network layer, no Room database, no DI framework. `minSdk 31`, `compileSdk 37.1` (AGP `9.5.3`), `targetSdk 36`, Gradle `9.9.2`, JVM 11. Source root: `app/src/main/java/com/happypuppy/mathx_ray`.
 
 ## Commands
 
@@ -69,7 +69,7 @@ Follow workspace skills `android-ux-design` (Material 3 tokens, typography, tona
 - Release builds enable R8 (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), `ndk.debugSymbolLevel = "SYMBOL_TABLE"`, and fail the build if `targetSdk < 36` (Play policy gate in `app/build.gradle.kts`). Debug builds enable pseudolocales (`en-XA`, `ar-XB`).
 - Local signing reads `keystore.properties` (git-ignored) or `ANDROID_KEYSTORE_*` env vars; without them the release build is unsigned. Never commit keystores, `keystore.properties`, or service-account files.
 - Gradle Play Publisher (`com.github.triplet.play`) is configured for keyless ADC auth (`internal` track, `COMPLETED`, app bundles). `app/src/main/play/release-notes/` is git-ignored.
-- `app/build.gradle.kts` disables lint `Instantiatable` due to an AGP 9.2 preview superclass-chain false positive on `ComponentActivity`.
+- `app/build.gradle.kts` enables Play-readiness gates (`targetSdk >= 36`), R8 + resource shrinking, `SYMBOL_TABLE`, and `core-splashscreen` (`Theme.MathXRay.Starting`).
 - Dependency versions live in `gradle/libs.versions.toml`. Dependabot is configured in `.github/dependabot.yml`; GitHub Actions in `.github/workflows/ci.yml` are pinned by commit SHA.
 
 ## Release and CI/CD (linked repos)

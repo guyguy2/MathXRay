@@ -21,13 +21,14 @@
 
 ## Session Resume State
 
-- **Current branch:** `main` (Waves 1 & 2 merged; ready to branch `wave-4/ux-guards-toolchain`)
+- **Current branch:** `main` (Waves 1, 2 & 4 merged; ready for **Wave 5** Play Store onboarding & v1.0.0 launch)
 - **Completed waves:**
   - Wave 1 (verified green: 88/88 unit tests, 30/30 `Pixel_10` instrumented tests, 0 lint errors)
-  - Wave 2 (verified green: 104/104 unit tests, 31/31 `Pixel_10` instrumented tests, 0 lint errors / 13 baseline dependency warnings, R8 `assembleRelease` green)
-- **Active wave:** Ready for **Wave 4** (Compose ATF accessibility suite, `BrandColorSchemeTest` + `StringLiteralGuardTest`, `core-splashscreen` + `ic_splash.xml`, toolchain sync with sibling apps, full `Pixel_10` + `gplay preflight` verification)
+  - Wave 2 (verified green: 104/104 unit tests, 31/31 `Pixel_10` instrumented tests, 0 lint errors, R8 `assembleRelease` green)
+  - Wave 4 (verified green: Gradle `9.9.2`, AGP `9.5.3`, Kotlin `2.4.21`, Compose BOM `2026.11.01`, `compileSdk 37.1`, `targetSdk 36`, `core-splashscreen 1.2.0`; 115/115 unit tests, 38/38 `Pixel_10` instrumented/ATF tests with zero allow-list, 0 lint errors, `gplay preflight` 0 errors, 16 KB ELF aligned, R8 minified release APK smoke green)
+- **Active wave:** Ready for **Wave 5** (publish `privacy.html` via GitHub Pages + parent-safe Settings link, generate upload keystore `key_mathXRay.p12`, Play Console App Content & Kids/Families declarations, Store Listing + graphics, first manual internal AAB upload + local Rex release)
 - **Play Console draft:** **Created** (`Math X-Ray`, `com.happypuppy.mathx_ray`, App ID **`4974206405729599259`**, [Dashboard](https://play.google.com/console/u/0/developers/8893200196755101944/app/4974206405729599259/app-dashboard))
-- **Next action:** Start **Wave 4** (`wave-4/ux-guards-toolchain`), or continue filling out Play Console **Set up your app** tasks (Privacy Policy URL, App Content, Store Listing).
+- **Next action:** Push Wave 4 to `origin/main` and begin **Wave 5** Play Store onboarding.
 
 ---
 
@@ -78,16 +79,16 @@
 
 ---
 
-## Wave 4 — Automated UX Guards, Toolchain Sync & Pre-Release Verification
+## Wave 4 — Automated UX Guards, Toolchain Sync & Pre-Release Verification *(DONE)*
 
-- [ ] **UX Verification Ladder (`android-ux-design §7`):**
-  - Add Compose ATF (`enableAccessibilityChecks()`) instrumented test suite across Subtraction, Addition, and Settings (portrait + landscape/rail).
-  - Add fast JVM guards: `BrandColorSchemeTest` (pins all M3 color roles + typography), `StringLiteralGuardTest` (blocks raw UI strings outside theme/tests).
-  - Add `androidx.core:core-splashscreen` with branded Buddy `ic_splash.xml` + `values*/colors.xml` splash parity test.
-- [ ] **Toolchain Sync (check latest versions online first, never downgrade):**
-  - Align Gradle, AGP, Kotlin, Compose BOM, and `compileSdk` with sibling apps (`MemoryLights`, `SimpleDayCounter`) while keeping `targetSdk >= 36`.
-- [ ] **Full `Pixel_10` (`emulator-5560`) & Local Preflight Verification:**
-  - Run all unit tests, instrumented + ATF tests, `2.0x` font scale, reduced motion (`animator_duration_scale 0`), pseudolocales (`en-XA`, `ar-XB`), `lintRelease`, signed `bundleRelease`, `gplay preflight`, 16 KB ELF alignment, and R8 minified APK smoke test.
+- [x] **UX Verification Ladder (`android-ux-design §7`):**
+  - Added Compose ATF (`enableAccessibilityChecks()`, zero allow-list) instrumented test suite in `ScreenAccessibilityTest.kt` (`ScreenAccessibilityTest`, `AdaptiveScreenAccessibilityTest`, `StartupSplashInstrumentedTest`) across Subtraction, Addition, Settings, and Challenge sheets (portrait + wide landscape, Light + Dark, reduced motion).
+  - Added fast JVM guards: `BrandColorSchemeTest` (pins all M3 color roles, 5-tier monotonic surface ladder, Nunito + JetBrains Mono typography), `StringLiteralGuardTest` (blocks raw UI strings, `Color.Gray*`, and raw `.sp` overrides outside `ui/theme`), and `SplashParityTest`.
+  - Added `androidx.core:core-splashscreen:1.2.0` with branded Buddy `ic_splash.xml`, `Theme.MathXRay.Starting`, and `values*/colors.xml` parity (`#FFF8FAFC` / `#FF0F172A`).
+- [x] **Toolchain Sync (checked latest stable versions online, zero downgrades):**
+  - Upgraded to Gradle `9.9.2`, AGP `9.5.3`, Kotlin `2.4.21`, Compose BOM `2026.11.01`, `compileSdk 37.1`, `targetSdk 36`, `core-ktx 1.19.1`, `lifecycle 2.11.1`, `datastore 1.3.0`, `coroutines-test 1.11.0`, `concurrent-futures 1.3.0` (removed obsolete `Instantiatable` lint workaround).
+- [x] **Full `Pixel_10` (`emulator-5560`) & Local Preflight Verification:**
+  - Verified `115/115` unit tests, `38/38` instrumented + ATF tests on `Pixel_10`, `lintDebug`/`lintRelease` (`0` errors), `bundleRelease`, `gplay preflight` (`0` errors), 16 KB ELF alignment (`p_align == 16384`) on all 64-bit `.so` libraries, and R8-minified release APK smoke test on `Pixel_10`.
 
 ---
 

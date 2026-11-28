@@ -19,7 +19,9 @@ fun signingValue(env: String, prop: String): String? =
 android {
     namespace = "com.happypuppy.mathx_ray"
     compileSdk {
-        version = release(36)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     defaultConfig {
@@ -82,11 +84,6 @@ android {
             isReturnDefaultValues = true
         }
     }
-    lint {
-        // ComponentActivity superclass chain confuses lint in AGP 9.2 preview; the activity
-        // is a public top-level subclass of ComponentActivity (and thus android.app.Activity).
-        disable += "Instantiatable"
-    }
 }
 
 kotlin {
@@ -116,6 +113,7 @@ play {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.activity.compose)
@@ -132,6 +130,14 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4.accessibility)
+    constraints {
+        implementation(libs.androidx.concurrent.futures)
+    }
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+configurations.matching { it.name.contains("AndroidTest") }.configureEach {
+    exclude(group = "com.google.guava", module = "listenablefuture")
 }
