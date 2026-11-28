@@ -1,34 +1,26 @@
 package com.happypuppy.mathx_ray.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.domain.DigitRange
@@ -37,6 +29,7 @@ import com.happypuppy.mathx_ray.domain.MathOperation
 import com.happypuppy.mathx_ray.domain.MathPlace
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
+import com.happypuppy.mathx_ray.domain.activeColumns
 import com.happypuppy.mathx_ray.domain.drawingSummary
 import com.happypuppy.mathx_ray.domain.isBorrowedTenStickSubtracted
 import com.happypuppy.mathx_ray.domain.isBorrowedTenStickTraded
@@ -44,8 +37,8 @@ import com.happypuppy.mathx_ray.domain.isTenStickSubtracted
 import com.happypuppy.mathx_ray.domain.isTenStickTraded
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.LocalExtendedColors
+import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
-import com.happypuppy.mathx_ray.ui.theme.PieceColors
 
 @Composable
 fun DrawingView(
@@ -59,18 +52,29 @@ fun DrawingView(
     val showHundreds = digitRange == DigitRange.Three
     val showTens = digitRange != DigitRange.One
     val description = drawingDescription(state.drawingSummary(stage, digitRange))
+    val spotlight = stage.activeColumns(acrossZero = state.acrossZero)
+
     ProofDrawing(description, minBoardHeight = 160.dp, modifier = modifier) {
         if (showHundreds) {
-            ProofPlace(stringResource(R.string.label_place_hundreds)) {
+            ProofPlace(
+                label = stringResource(R.string.label_place_hundreds),
+                spotlight = spotlight.levelFor(MathPlace.Hundreds),
+            ) {
                 HundredsGrid(t.hundreds, b.hundreds, state.ungroupedTens, state.showResult)
             }
         }
         if (showTens) {
-            ProofPlace(stringResource(R.string.label_place_tens)) {
+            ProofPlace(
+                label = stringResource(R.string.label_place_tens),
+                spotlight = spotlight.levelFor(MathPlace.Tens),
+            ) {
                 TensRow(state)
             }
         }
-        ProofPlace(stringResource(R.string.label_place_ones)) {
+        ProofPlace(
+            label = stringResource(R.string.label_place_ones),
+            spotlight = spotlight.levelFor(MathPlace.Ones),
+        ) {
             OnesGrid(t.ones, b.ones, state.ungroupedOnes, stage)
         }
     }
@@ -116,6 +120,7 @@ private fun pieceCount(place: MathPlace, count: Int): String = pluralStringResou
 
 @Composable
 private fun HundredsGrid(total: Int, subtract: Int, tradedLast: Boolean, showResult: Boolean) {
+    val colors = LocalExtendedColors.current
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val rows = (total + 1) / 2
         for (r in 0 until rows) {
@@ -125,48 +130,12 @@ private fun HundredsGrid(total: Int, subtract: Int, tradedLast: Boolean, showRes
                     if (i >= total) break
                     val isTraded = tradedLast && i == total - 1
                     val isSubtracted = showResult && i < subtract
-                    HundredBlock(isTraded = isTraded, isSubtracted = isSubtracted)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HundredBlock(isTraded: Boolean, isSubtracted: Boolean) {
-    val colors = LocalExtendedColors.current
-    val shape = MaterialTheme.shapes.extraSmall
-    Box(
-        modifier = Modifier
-            .size(22.dp)
-            .background(colors.hundreds.fill, shape)
-            .border(1.5.dp, colors.hundreds.outline, shape)
-            .alpha(if (isTraded) 0.3f else 1f),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isSubtracted) {
-            Icon(Icons.Rounded.Close, contentDescription = null, tint = colors.pieceStrike, modifier = Modifier.size(16.dp))
-        }
-        if (isTraded) StrikeBar(color = colors.pieceStrike)
-    }
-}
-
-@Composable
-private fun TensRow(state: SubtractionDisplayState) {
-    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        for (i in 0 until state.top.tens) {
-            TenStick(primary = true, subtracted = state.isTenStickSubtracted(i), traded = state.isTenStickTraded(i))
-        }
-        AnimatedVisibility(
-            visible = state.ungroupedTens,
-            enter = slideInHorizontally(initialOffsetX = { -it }) + fadeIn(),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(start = 2.dp)) {
-                for (i in 0 until 10) {
-                    TenStick(
-                        primary = false,
-                        subtracted = state.isBorrowedTenStickSubtracted(i),
-                        traded = state.isBorrowedTenStickTraded(i),
+                    TactileHundredFlat(
+                        colors = colors.hundreds,
+                        size = 22.dp,
+                        isSubtracted = isSubtracted,
+                        isTraded = isTraded,
+                        alpha = if (isTraded) 0.35f else 1f,
                     )
                 }
             }
@@ -175,24 +144,83 @@ private fun TensRow(state: SubtractionDisplayState) {
 }
 
 @Composable
-private fun TenStick(primary: Boolean, subtracted: Boolean, traded: Boolean) {
+private fun TensRow(state: SubtractionDisplayState) {
     val colors = LocalExtendedColors.current
-    val piece = if (primary) colors.tens else colors.borrowedTens
-    val shape = MaterialTheme.shapes.extraSmall
-    Box(
-        modifier = Modifier
-            .width(5.dp)
-            .height(if (primary) 50.dp else 40.dp)
-            .background(piece.fill, shape)
-            .border(1.dp, piece.outline, shape)
-            .alpha(if (traded || subtracted) 0.3f else 1f),
-        contentAlignment = Alignment.Center,
-    ) { if (traded || subtracted) StrikeBar(color = colors.pieceStrike) }
+    val reducedMotion = LocalReducedMotion.current
+    val enterTransition = if (reducedMotion) {
+        EnterTransition.None
+    } else {
+        slideInHorizontally(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+            initialOffsetX = { -it / 2 },
+        ) + scaleIn(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+            initialScale = 0.8f,
+        ) + fadeIn()
+    }
+    val exitTransition = if (reducedMotion) ExitTransition.None else fadeOut()
+
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        for (i in 0 until state.top.tens) {
+            val struck = state.isTenStickSubtracted(i) || state.isTenStickTraded(i)
+            TactileTenStick(
+                colors = colors.tens,
+                height = 50.dp,
+                width = 6.dp,
+                struck = struck,
+                alpha = if (struck) 0.35f else 1f,
+            )
+        }
+        AnimatedVisibility(
+            visible = state.ungroupedTens,
+            enter = enterTransition,
+            exit = exitTransition,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(start = 2.dp)) {
+                for (i in 0 until 10) {
+                    val struck = state.isBorrowedTenStickSubtracted(i) || state.isBorrowedTenStickTraded(i)
+                    TactileTenStick(
+                        colors = colors.borrowedTens,
+                        height = 42.dp,
+                        width = 6.dp,
+                        struck = struck,
+                        alpha = if (struck) 0.35f else 1f,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: Stage) {
     val colors = LocalExtendedColors.current
+    val reducedMotion = LocalReducedMotion.current
+    val enterTransition = if (reducedMotion) {
+        EnterTransition.None
+    } else {
+        scaleIn(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+            initialScale = 0.65f,
+        ) + slideInVertically(
+            animationSpec = spring<IntOffset>(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow,
+            ),
+            initialOffsetY = { -it / 3 },
+        ) + fadeIn()
+    }
+    val exitTransition = if (reducedMotion) ExitTransition.None else fadeOut()
+
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val rows = (total + 4) / 5
         for (r in 0 until rows) {
@@ -204,11 +232,19 @@ private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: S
                         stage != Stage.UngroupOnes &&
                         stage != Stage.UngroupHundredsForOnes
                     val isSubtracted = onesSubtracted && i < subtract
-                    OneDot(colors.ones, subtracted = isSubtracted)
+                    TactileOneDot(
+                        colors = colors.ones,
+                        struck = isSubtracted,
+                        alpha = if (isSubtracted) 0.35f else 1f,
+                    )
                 }
             }
         }
-        AnimatedVisibility(visible = ungroupedOnes, enter = fadeIn() + scaleIn()) {
+        AnimatedVisibility(
+            visible = ungroupedOnes,
+            enter = enterTransition,
+            exit = exitTransition,
+        ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 val extraRows = 2
                 for (r in 0 until extraRows) {
@@ -216,35 +252,16 @@ private fun OnesGrid(total: Int, subtract: Int, ungroupedOnes: Boolean, stage: S
                         for (c in 0 until 5) {
                             val i = r * 5 + c
                             val isSubtracted = i < (subtract - total)
-                            OneDot(colors.borrowedOnes, subtracted = isSubtracted)
+                            TactileOneDot(
+                                colors = colors.borrowedOnes,
+                                struck = isSubtracted,
+                                alpha = if (isSubtracted) 0.35f else 1f,
+                            )
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun OneDot(colors: PieceColors, subtracted: Boolean) {
-    Box(
-        modifier = Modifier
-            .size(10.dp)
-            .background(colors.fill, CircleShape)
-            .border(1.dp, colors.outline, CircleShape)
-            .alpha(if (subtracted) 0.3f else 1f),
-    ) { if (subtracted) StrikeBar(color = LocalExtendedColors.current.pieceStrike) }
-}
-
-@Composable
-private fun StrikeBar(color: Color) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .background(color),
-        )
     }
 }
 

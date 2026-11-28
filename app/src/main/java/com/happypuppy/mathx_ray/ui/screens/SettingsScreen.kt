@@ -1,5 +1,6 @@
 package com.happypuppy.mathx_ray.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,6 +81,8 @@ fun SettingsScreen(
     onDynamicColorChange: (Boolean) -> Unit,
     digitRange: DigitRange,
     onDigitRangeChange: (DigitRange) -> Unit,
+    soundEffects: Boolean = true,
+    onSoundEffectsChange: (Boolean) -> Unit = {},
 ) {
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -139,6 +142,12 @@ fun SettingsScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 4.dp, top = 4.dp),
             )
+            SettingRow(
+                label = stringResource(R.string.settings_label_sound_effects),
+                modifier = Modifier.toggleable(soundEffects, role = Role.Switch, onValueChange = onSoundEffectsChange),
+            ) {
+                Switch(checked = soundEffects, onCheckedChange = null)
+            }
         }
 
         SettingsSection(title = stringResource(R.string.settings_section_about)) {
@@ -188,8 +197,9 @@ private fun SettingsSection(title: String, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Supporting),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(

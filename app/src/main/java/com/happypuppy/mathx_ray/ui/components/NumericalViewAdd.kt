@@ -28,8 +28,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.domain.ActiveColumns
 import com.happypuppy.mathx_ray.domain.AdditionDisplayState
 import com.happypuppy.mathx_ray.domain.AdditionStage
+import com.happypuppy.mathx_ray.domain.MathPlace
+import com.happypuppy.mathx_ray.domain.activeColumns
 import com.happypuppy.mathx_ray.domain.additionDisplayState
 import com.happypuppy.mathx_ray.domain.numericalSummary
 import com.happypuppy.mathx_ray.ui.theme.BigDigit
@@ -44,6 +47,7 @@ fun NumericalViewAdd(
     topInput: Int,
     bottomInput: Int,
     modifier: Modifier = Modifier,
+    stage: AdditionStage? = null,
 ) {
     val a = state.top
     val b = state.bottom
@@ -55,11 +59,12 @@ fun NumericalViewAdd(
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val carryColor = MaterialTheme.colorScheme.error
     val description = numericalDescription(state.numericalSummary())
+    val spotlight = stage?.activeColumns(state) ?: ActiveColumns()
 
     Card(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Numerical),
         border = BorderStroke(2.dp, MaterialTheme.colorScheme.primaryContainer),
     ) {
@@ -73,7 +78,14 @@ fun NumericalViewAdd(
                 Text(stringResource(R.string.label_numerical_view), style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
             }
             Column(
-                modifier = Modifier.align(Alignment.Center).padding(top = 18.dp),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(top = 18.dp)
+                    .numericalColumnSpotlight(
+                        slotWidth = slot,
+                        active = spotlight,
+                        places = listOf(MathPlace.Thousands, MathPlace.Hundreds, MathPlace.Tens, MathPlace.Ones),
+                    ),
                 horizontalAlignment = Alignment.End,
             ) {
                 Row(horizontalArrangement = Arrangement.End) {
@@ -141,6 +153,6 @@ fun NumericalViewAdd(
 private fun NumericalViewAddPreview() {
     MathXRayTheme(dynamicColor = false) {
         val state = additionDisplayState(256, 378, AdditionStage.Finish)
-        NumericalViewAdd(state, 256, 378, modifier = Modifier.padding(16.dp))
+        NumericalViewAdd(state, 256, 378, modifier = Modifier.padding(16.dp), stage = AdditionStage.Finish)
     }
 }

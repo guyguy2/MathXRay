@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
@@ -35,6 +36,30 @@ class NavigationTest {
         rule.activityRule.scenario.recreate()
 
         rule.onNodeWithText("Settings").assertIsSelected()
+    }
+
+    @Test fun challengePickerAppliesAcrossZeroAndCarryToThousand() {
+        // Ensure 3-digit (Hard) range is active so all challenge presets are enabled.
+        rule.onNodeWithText("Settings").performClick()
+        rule.onNodeWithText("Hard").performClick()
+
+        // Subtraction: Across Zero
+        rule.onNodeWithText("Subtract").performClick()
+        rule.onNodeWithContentDescription("Challenges").performClick()
+        rule.onNodeWithText("Subtraction Challenges").assertExists()
+        rule.onNodeWithText("Across Zero").performClick()
+        rule.onNodeWithText("Check the Ones").performClick()
+        rule.onNodeWithText("2. Ones: Zero Next Door!").assertExists()
+
+        // Addition: Carry to 1,000!
+        rule.onNodeWithText("Add").performClick()
+        rule.onNodeWithContentDescription("Challenges").performClick()
+        rule.onNodeWithText("Addition Challenges").assertExists()
+        rule.onNodeWithText("Carry to 1,000!").performClick()
+        rule.onNodeWithText("Check the Ones").performClick()
+        rule.onNodeWithText("Check the Tens").performClick()
+        rule.onNodeWithText("Check the Hundreds").performClick()
+        rule.onNodeWithText("THOUSANDS", useUnmergedTree = true).assertExists()
     }
 
     @Test fun forcedThemeUpdatesActivityNightModeWithoutLosingSelection() {

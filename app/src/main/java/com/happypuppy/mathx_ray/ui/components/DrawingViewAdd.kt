@@ -1,31 +1,35 @@
 package com.happypuppy.mathx_ray.ui.components
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.domain.ActiveColumns
 import com.happypuppy.mathx_ray.domain.AdditionDisplayState
 import com.happypuppy.mathx_ray.domain.AdditionStage
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.MathPlace
+import com.happypuppy.mathx_ray.domain.activeColumns
 import com.happypuppy.mathx_ray.domain.additionDisplayState
 import com.happypuppy.mathx_ray.domain.drawingSummary
 import com.happypuppy.mathx_ray.ui.theme.LocalExtendedColors
+import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 
 @Composable
@@ -33,6 +37,7 @@ fun DrawingViewAdd(
     state: AdditionDisplayState,
     digitRange: DigitRange,
     modifier: Modifier = Modifier,
+    stage: AdditionStage? = null,
 ) {
     val a = state.top
     val b = state.bottom
@@ -45,31 +50,63 @@ fun DrawingViewAdd(
         carriedToTens > 0 || a.tens + b.tens > 0
 
     val description = drawingDescription(state.drawingSummary(digitRange))
+    val spotlight = stage?.activeColumns(state) ?: ActiveColumns()
 
     ProofDrawing(description, minBoardHeight = 200.dp, modifier = modifier) {
         if (carriedToThousands > 0) {
-            ProofPlace(stringResource(R.string.label_place_thousands)) {
+            ProofPlace(
+                label = stringResource(R.string.label_place_thousands),
+                spotlight = spotlight.levelFor(MathPlace.Thousands),
+            ) {
                 ThousandsCol(carriedToThousands)
             }
         }
         if (showHundreds) {
-            ProofPlace(stringResource(R.string.label_place_hundreds)) {
+            ProofPlace(
+                label = stringResource(R.string.label_place_hundreds),
+                spotlight = spotlight.levelFor(MathPlace.Hundreds),
+            ) {
                 HundredsCol(a.hundreds, b.hundreds, carriedToHundreds)
             }
         }
         if (showTens) {
-            ProofPlace(stringResource(R.string.label_place_tens)) {
+            ProofPlace(
+                label = stringResource(R.string.label_place_tens),
+                spotlight = spotlight.levelFor(MathPlace.Tens),
+            ) {
                 TensCol(a.tens, b.tens, carriedToTens)
             }
         }
-        ProofPlace(stringResource(R.string.label_place_ones)) {
+        ProofPlace(
+            label = stringResource(R.string.label_place_ones),
+            spotlight = spotlight.levelFor(MathPlace.Ones),
+        ) {
             OnesCol(a.ones, b.ones)
         }
     }
 }
 
 @Composable
+private fun carryEnterTransition(): EnterTransition {
+    if (LocalReducedMotion.current) return EnterTransition.None
+    return slideInHorizontally(
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        initialOffsetX = { it / 2 },
+    ) + scaleIn(
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        initialScale = 0.65f,
+    ) + fadeIn()
+}
+
+@Composable
 private fun OnesCol(topCount: Int, bottomCount: Int) {
+    val colors = LocalExtendedColors.current
     val total = topCount + bottomCount
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val rows = (total + 4) / 5
@@ -79,7 +116,10 @@ private fun OnesCol(topCount: Int, bottomCount: Int) {
                     val i = r * 5 + c
                     if (i >= total) break
                     val isFromBottom = i >= topCount
-                    OneDot(faded = isFromBottom)
+                    TactileOneDot(
+                        colors = colors.ones,
+                        alpha = if (isFromBottom) 0.58f else 1f,
+                    )
                 }
             }
         }
@@ -88,7 +128,9 @@ private fun OnesCol(topCount: Int, bottomCount: Int) {
 
 @Composable
 private fun TensCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
+    val colors = LocalExtendedColors.current
     val regular = topCount + bottomCount
+    val exitTransition = if (LocalReducedMotion.current) ExitTransition.None else fadeOut()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val rows = (regular + 4) / 5
         for (r in 0 until rows) {
@@ -97,14 +139,29 @@ private fun TensCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
                     val i = r * 5 + c
                     if (i >= regular) break
                     val isFromBottom = i >= topCount
-                    TenStick(faded = isFromBottom)
+                    TactileTenStick(
+                        colors = colors.tens,
+                        height = 40.dp,
+                        width = 6.dp,
+                        alpha = if (isFromBottom) 0.58f else 1f,
+                    )
                 }
             }
         }
-        if (carriedIn > 0) {
+        AnimatedVisibility(
+            visible = carriedIn > 0,
+            enter = carryEnterTransition(),
+            exit = exitTransition,
+        ) {
             Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 for (i in 0 until carriedIn) {
-                    TenStick(faded = false, carried = true)
+                    TactileTenStick(
+                        colors = colors.tens,
+                        height = 40.dp,
+                        width = 6.dp,
+                        outlineColor = colors.carriedOutline,
+                        outlineWidth = 1.5.dp,
+                    )
                 }
             }
         }
@@ -113,7 +170,9 @@ private fun TensCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
 
 @Composable
 private fun HundredsCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
+    val colors = LocalExtendedColors.current
     val regular = topCount + bottomCount
+    val exitTransition = if (LocalReducedMotion.current) ExitTransition.None else fadeOut()
     Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val rows = (regular + 1) / 2
         for (r in 0 until rows) {
@@ -122,13 +181,28 @@ private fun HundredsCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
                     val i = r * 2 + c
                     if (i >= regular) break
                     val isFromBottom = i >= topCount
-                    HundredBlockAdd(faded = isFromBottom)
+                    TactileHundredFlat(
+                        colors = colors.hundreds,
+                        size = 22.dp,
+                        alpha = if (isFromBottom) 0.58f else 1f,
+                    )
                 }
             }
         }
-        if (carriedIn > 0) {
-            for (i in 0 until carriedIn) {
-                HundredBlockAdd(faded = false, carried = true)
+        AnimatedVisibility(
+            visible = carriedIn > 0,
+            enter = carryEnterTransition(),
+            exit = exitTransition,
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                for (i in 0 until carriedIn) {
+                    TactileHundredFlat(
+                        colors = colors.hundreds,
+                        size = 22.dp,
+                        outlineColor = colors.carriedOutline,
+                        outlineWidth = 1.6.dp,
+                    )
+                }
             }
         }
     }
@@ -137,56 +211,11 @@ private fun HundredsCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
 @Composable
 private fun ThousandsCol(count: Int) {
     val colors = LocalExtendedColors.current.thousands
-    val shape = MaterialTheme.shapes.extraSmall
-    Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         for (i in 0 until count) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .background(colors.fill, shape)
-                    .border(1.5.dp, colors.outline, shape),
-            )
+            TactileThousandCube(colors = colors, size = 30.dp)
         }
     }
-}
-
-@Composable
-private fun OneDot(faded: Boolean) {
-    val colors = LocalExtendedColors.current.ones
-    Box(
-        modifier = Modifier
-            .size(10.dp)
-            .background(colors.fill, CircleShape)
-            .border(1.dp, colors.outline, CircleShape)
-            .alpha(if (faded) 0.55f else 1f),
-    )
-}
-
-@Composable
-private fun TenStick(faded: Boolean, carried: Boolean = false) {
-    val colors = LocalExtendedColors.current
-    val shape = MaterialTheme.shapes.extraSmall
-    Box(
-        modifier = Modifier
-            .width(5.dp)
-            .height(40.dp)
-            .background(colors.tens.fill, shape)
-            .border(if (carried) 1.5.dp else 1.dp, if (carried) colors.carriedOutline else colors.tens.outline, shape)
-            .alpha(if (faded) 0.55f else 1f),
-    )
-}
-
-@Composable
-private fun HundredBlockAdd(faded: Boolean, carried: Boolean = false) {
-    val colors = LocalExtendedColors.current
-    val shape = MaterialTheme.shapes.extraSmall
-    Box(
-        modifier = Modifier
-            .size(20.dp)
-            .background(colors.hundreds.fill, shape)
-            .border(if (carried) 1.5.dp else 1.dp, if (carried) colors.carriedOutline else colors.hundreds.outline, shape)
-            .alpha(if (faded) 0.55f else 1f),
-    )
 }
 
 @Preview(showBackground = true, widthDp = 480, heightDp = 520)
@@ -196,6 +225,6 @@ private fun HundredBlockAdd(faded: Boolean, carried: Boolean = false) {
 private fun DrawingViewAddPreview() {
     MathXRayTheme(dynamicColor = false) {
         val state = additionDisplayState(256, 378, AdditionStage.Finish)
-        DrawingViewAdd(state, DigitRange.Three, modifier = Modifier.padding(16.dp))
+        DrawingViewAdd(state, DigitRange.Three, modifier = Modifier.padding(16.dp), stage = AdditionStage.Finish)
     }
 }

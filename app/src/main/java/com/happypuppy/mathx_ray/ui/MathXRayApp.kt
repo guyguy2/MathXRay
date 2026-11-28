@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Casino
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Settings
@@ -28,11 +29,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -43,13 +48,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.audio.AndroidSoundPlayer
+import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
 import com.happypuppy.mathx_ray.data.AppSettings
 import com.happypuppy.mathx_ray.data.SettingsRepository
 import com.happypuppy.mathx_ray.domain.ThemeMode
+import com.happypuppy.mathx_ray.domain.challengeAdditionProblem
+import com.happypuppy.mathx_ray.domain.challengeSubtractionProblem
 import com.happypuppy.mathx_ray.domain.fitAdditionToRange
 import com.happypuppy.mathx_ray.domain.fitSubtractionToRange
 import com.happypuppy.mathx_ray.domain.randomAdditionProblem
 import com.happypuppy.mathx_ray.domain.randomSubtractionProblem
+import com.happypuppy.mathx_ray.ui.components.AdditionChallengeSheet
+import com.happypuppy.mathx_ray.ui.components.SubtractionChallengeSheet
 import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
 import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
@@ -83,9 +94,17 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
     val themeMode = settings.themeMode
     val dynamicColor = settings.dynamicColor
     val digitRange = settings.digitRange
+    val soundEffects = settings.soundEffects
     val wide = LocalConfiguration.current.screenWidthDp >= MEDIUM_WIDTH_DP
 
+    val currentSoundEffects by rememberUpdatedState(soundEffects)
+    val soundPlayer = remember { AndroidSoundPlayer { currentSoundEffects } }
+    DisposableEffect(soundPlayer) {
+        onDispose { soundPlayer.release() }
+    }
+
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var showChallenges by rememberSaveable { mutableStateOf(false) }
     var subTopInput by rememberSaveable { mutableIntStateOf(423) }
     var subBottomInput by rememberSaveable { mutableIntStateOf(156) }
     var subStep by rememberSaveable { mutableIntStateOf(0) }
@@ -136,7 +155,7 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
         else -> stringResource(R.string.tab_settings)
     }
 
-    val onRandomize = remember(selectedTab, digitRange) {
+    val onRandomize = remember(selectedTab, digitRange, soundPlayer) {
         {
             when (selectedTab) {
                 0 -> {
@@ -144,53 +163,87 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
                     subTopInput = t
                     subBottomInput = b
                     subStep = 0
+                    soundPlayer.playStepPop(0)
                 }
                 1 -> {
                     val (t, b) = randomAdditionProblem(digitRange)
                     addTopInput = t
                     addBottomInput = b
                     addStep = 0
+                    soundPlayer.playStepPop(0)
                 }
                 else -> {}
             }
         }
     }
 
-    MathXRayTheme(darkTheme = isDark, dynamicColor = dynamicColor) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                if (!wide) {
-                    TopAppBar(
-                        title = {
-                            Text(
-                                text = stringResource(
-                                    R.string.app_tab_title, stringResource(R.string.app_title), tabName,
-                                ),
-                                style = MaterialTheme.typography.titleMedium,
-                                maxLines = 1,
-                            )
-                        },
-                        actions = {
-                            if (selectedTab != 2) RandomizeButton(onRandomize)
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                        ),
-                    )
-                }
-            },
-            bottomBar = {
-                if (!wide) {
-                    Column {
-                        HorizontalDivider(
-                            thickness = 1.dp,
-                            color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f),
+    CompositionLocalProvider(LocalSoundPlayer provides soundPlayer) {
+        MathXRayTheme(darkTheme = isDark, dynamicColor = dynamicColor) {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    if (!wide) {
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    text = stringResource(
+                                        R.string.app_tab_title, stringResource(R.string.app_title), tabName,
+                                    ),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                )
+                            },
+                            actions = {
+                                if (selectedTab != 2) {
+                                    ChallengeButton { showChallenges = true }
+                                    RandomizeButton(onRandomize)
+                                }
+                            },
+                            colors = TopAppBarDefaults.topAppBarColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            ),
                         )
-                        NavigationBar {
+                    }
+                },
+                bottomBar = {
+                    if (!wide) {
+                        Column {
+                            HorizontalDivider(
+                                thickness = 1.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                            NavigationBar(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            ) {
+                                tabs.forEachIndexed { index, (icon, label) ->
+                                    NavigationBarItem(
+                                        selected = selectedTab == index,
+                                        onClick = { selectedTab = index },
+                                        icon = { Icon(icon, contentDescription = null) },
+                                        label = { Text(stringResource(label)) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+            ) { outerPad ->
+                Row(modifier = Modifier.fillMaxSize().padding(outerPad).consumeWindowInsets(outerPad)) {
+                    if (wide) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            header = if (selectedTab != 2) {
+                                {
+                                    Column {
+                                        ChallengeButton { showChallenges = true }
+                                        RandomizeButton(onRandomize)
+                                    }
+                                }
+                            } else null,
+                        ) {
                             tabs.forEachIndexed { index, (icon, label) ->
-                                NavigationBarItem(
+                                NavigationRailItem(
                                     selected = selectedTab == index,
                                     onClick = { selectedTab = index },
                                     icon = { Icon(icon, contentDescription = null) },
@@ -199,76 +252,91 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
                             }
                         }
                     }
-                }
-            },
-        ) { outerPad ->
-            Row(modifier = Modifier.fillMaxSize().padding(outerPad).consumeWindowInsets(outerPad)) {
-                if (wide) {
-                    NavigationRail(
-                        header = if (selectedTab != 2) { { RandomizeButton(onRandomize) } } else null,
-                    ) {
-                        tabs.forEachIndexed { index, (icon, label) ->
-                            NavigationRailItem(
-                                selected = selectedTab == index,
-                                onClick = { selectedTab = index },
-                                icon = { Icon(icon, contentDescription = null) },
-                                label = { Text(stringResource(label)) },
+                    saveableStateHolder.SaveableStateProvider(key = selectedTab) {
+                        when (selectedTab) {
+                            0 -> SubtractionScreen(
+                                wide = wide,
+                                topInput = subTopInput,
+                                bottomInput = subBottomInput,
+                                digitRange = digitRange,
+                                step = subStep,
+                                onStepChange = { subStep = it },
+                                onTopChange = { newTop ->
+                                    val t = newTop.coerceIn(1, digitRange.max)
+                                    subTopInput = t
+                                    if (subBottomInput > t) subBottomInput = t
+                                    subStep = 0
+                                },
+                                onBottomChange = { newBottom ->
+                                    subBottomInput = newBottom.coerceIn(0, subTopInput)
+                                    subStep = 0
+                                },
+                            )
+                            1 -> AdditionScreen(
+                                wide = wide,
+                                topInput = addTopInput,
+                                bottomInput = addBottomInput,
+                                digitRange = digitRange,
+                                step = addStep,
+                                onStepChange = { addStep = it },
+                                onTopChange = {
+                                    addTopInput = it.coerceIn(1, digitRange.max)
+                                    addStep = 0
+                                },
+                                onBottomChange = {
+                                    addBottomInput = it.coerceIn(0, digitRange.max)
+                                    addStep = 0
+                                },
+                            )
+                            else -> SettingsScreen(
+                                themeMode = themeMode,
+                                onThemeModeChange = { mode ->
+                                    scope.writeSetting("theme mode") { settingsRepo.setThemeMode(mode) }
+                                },
+                                dynamicColor = dynamicColor,
+                                onDynamicColorChange = { enabled ->
+                                    scope.writeSetting("dynamic color") { settingsRepo.setDynamicColor(enabled) }
+                                },
+                                digitRange = digitRange,
+                                onDigitRangeChange = { range ->
+                                    scope.writeSetting("digit range") { settingsRepo.setDigitRange(range) }
+                                },
+                                soundEffects = soundEffects,
+                                onSoundEffectsChange = { enabled ->
+                                    scope.writeSetting("sound effects") { settingsRepo.setSoundEffects(enabled) }
+                                },
                             )
                         }
                     }
                 }
-                saveableStateHolder.SaveableStateProvider(key = selectedTab) {
-                    when (selectedTab) {
-                        0 -> SubtractionScreen(
-                            wide = wide,
-                            topInput = subTopInput,
-                            bottomInput = subBottomInput,
-                            digitRange = digitRange,
-                            step = subStep,
-                            onStepChange = { subStep = it },
-                            onTopChange = { newTop ->
-                                val t = newTop.coerceIn(1, digitRange.max)
-                                subTopInput = t
-                                if (subBottomInput > t) subBottomInput = t
-                                subStep = 0
-                            },
-                            onBottomChange = { newBottom ->
-                                subBottomInput = newBottom.coerceIn(0, subTopInput)
-                                subStep = 0
-                            },
-                        )
-                        1 -> AdditionScreen(
-                            wide = wide,
-                            topInput = addTopInput,
-                            bottomInput = addBottomInput,
-                            digitRange = digitRange,
-                            step = addStep,
-                            onStepChange = { addStep = it },
-                            onTopChange = {
-                                addTopInput = it.coerceIn(1, digitRange.max)
-                                addStep = 0
-                            },
-                            onBottomChange = {
-                                addBottomInput = it.coerceIn(0, digitRange.max)
-                                addStep = 0
-                            },
-                        )
-                        else -> SettingsScreen(
-                            themeMode = themeMode,
-                            onThemeModeChange = { mode ->
-                                scope.writeSetting("theme mode") { settingsRepo.setThemeMode(mode) }
-                            },
-                            dynamicColor = dynamicColor,
-                            onDynamicColorChange = { enabled ->
-                                scope.writeSetting("dynamic color") { settingsRepo.setDynamicColor(enabled) }
-                            },
-                            digitRange = digitRange,
-                            onDigitRangeChange = { range ->
-                                scope.writeSetting("digit range") { settingsRepo.setDigitRange(range) }
-                            },
-                        )
-                    }
-                }
+            }
+
+            if (showChallenges && selectedTab == 0) {
+                SubtractionChallengeSheet(
+                    digitRange = digitRange,
+                    onSelect = { preset ->
+                        val (t, b) = challengeSubtractionProblem(preset, digitRange)
+                        subTopInput = t
+                        subBottomInput = b
+                        subStep = 0
+                        showChallenges = false
+                        soundPlayer.playStepPop(0)
+                    },
+                    onDismiss = { showChallenges = false },
+                )
+            } else if (showChallenges && selectedTab == 1) {
+                AdditionChallengeSheet(
+                    digitRange = digitRange,
+                    onSelect = { preset ->
+                        val (t, b) = challengeAdditionProblem(preset, digitRange)
+                        addTopInput = t
+                        addBottomInput = b
+                        addStep = 0
+                        showChallenges = false
+                        soundPlayer.playStepPop(0)
+                    },
+                    onDismiss = { showChallenges = false },
+                )
             }
         }
     }
@@ -278,6 +346,13 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
 private fun RandomizeButton(onClick: () -> Unit) {
     IconButton(onClick = onClick) {
         Icon(Icons.Rounded.Casino, contentDescription = stringResource(R.string.action_randomize))
+    }
+}
+
+@Composable
+private fun ChallengeButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Rounded.AutoAwesome, contentDescription = stringResource(R.string.action_challenges))
     }
 }
 

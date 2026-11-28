@@ -21,11 +21,13 @@
 
 ## Session Resume State
 
-- **Current branch:** `main` (Wave 1 merged; ready to branch `wave-2/delight-fonts-sound`)
-- **Completed waves:** Wave 1 (verified green: 88/88 unit tests, 30/30 `Pixel_10` instrumented tests, 0 lint errors / 13 dependency-only warnings)
-- **Active wave:** Ready for **Wave 2** (bundled Nunito + JetBrains Mono fonts, M3 5-tier tonal surfaces, tactile Canvas base-ten blocks, active-column X-Ray spotlight, spring regroup animations, Buddy reactions + Finish confetti, synthesized classroom sound pack + Settings toggle, Challenge problem presets)
+- **Current branch:** `main` (Waves 1 & 2 merged; ready to branch `wave-4/ux-guards-toolchain`)
+- **Completed waves:**
+  - Wave 1 (verified green: 88/88 unit tests, 30/30 `Pixel_10` instrumented tests, 0 lint errors)
+  - Wave 2 (verified green: 104/104 unit tests, 31/31 `Pixel_10` instrumented tests, 0 lint errors / 13 baseline dependency warnings, R8 `assembleRelease` green)
+- **Active wave:** Ready for **Wave 4** (Compose ATF accessibility suite, `BrandColorSchemeTest` + `StringLiteralGuardTest`, `core-splashscreen` + `ic_splash.xml`, toolchain sync with sibling apps, full `Pixel_10` + `gplay preflight` verification)
 - **Play Console draft:** **Created** (`Math X-Ray`, `com.happypuppy.mathx_ray`, App ID **`4974206405729599259`**, [Dashboard](https://play.google.com/console/u/0/developers/8893200196755101944/app/4974206405729599259/app-dashboard))
-- **Next action:** Push `main` (Wave 1 + roadmap update) and start **Wave 2**, or continue filling out Play Console **Set up your app** tasks (Privacy Policy URL, App Content, Store Listing).
+- **Next action:** Start **Wave 4** (`wave-4/ux-guards-toolchain`), or continue filling out Play Console **Set up your app** tasks (Privacy Policy URL, App Content, Store Listing).
 
 ---
 
@@ -46,26 +48,25 @@
 
 ---
 
-## Wave 2 — Visual Delight, Bundled Fonts, Tactile Graphics & Synthesized Sound
+## Wave 2 — Visual Delight, Bundled Fonts, Tactile Graphics & Synthesized Sound *(DONE)*
 
-- [ ] **OFL Bundled Typography:**
-  - Bundle **Nunito** (variable/weights) and **JetBrains Mono** (`tnum`) in `app/src/main/res/font/`.
-  - Wire into `Type.kt` and `MathTypography.kt` with proper `lineHeight` (`1.2x-1.45x`) and `letterSpacing`.
-- [ ] **M3 5-Tier Tonal Surface Hierarchy:**
-  - Define `surfaceContainerLowest` through `surfaceContainerHighest` in `LightColorScheme` and `DarkColorScheme` (`Theme.kt`) + crisp `outlineVariant` borders in dark mode.
-- [ ] **Tactile Canvas Base-Ten Manipulatives:**
-  - Upgrade `DrawingView.kt` and `DrawingViewAdd.kt` from flat `Box`es to Canvas-drawn manipulatives: 10x10 grid lines on hundred-flats, 10 segment notches on ten-sticks, subtle highlight on ones-dots, and crisp animated strike-through strokes.
-- [ ] **Active-Column X-Ray Spotlight & Spring Regroup Animations:**
-  - Synchronize a subtle column highlight across both `NumericalView*` and `DrawingView*` matching the active lesson step (Ones / Tens / Hundreds).
-  - Use physics springs for borrowed pieces fanning out and carried pieces appearing (gated by `LocalReducedMotion`).
-- [ ] **Expressive Buddy Mascot & Finish Confetti:**
-  - Render a compact `+ / -` Buddy badge in `LessonPanel` that reacts to `StepKind` (curious, surprised on "More on the Floor!", celebrating on Finish).
-  - Add a lightweight Canvas confetti celebration burst on `Finish` (gated by `LocalReducedMotion`).
-- [ ] **Synthesized Classroom Sound Pack (`AudioTrack` / `SoundPool`):**
-  - Generate warm offline chimes in code (zero audio asset bloat): ascending step marimba pop, regroup/carry sparkle glide, soft clamp thud, and 3-note finish fanfare.
-  - Add persisted `sound_effects` toggle (default `true`) in `SettingsRepository` + `SettingsScreen`.
-- [ ] **Problem Challenge Presets:**
-  - Add a quick Challenge picker (compact sheet/dialog or top-bar menu next to Randomize) with targeted instructive generators: *No Regroup*, *Borrow Once*, *Double Regroup*, *Across Zero (e.g. 403 - 156)*, and *Carry to 1,000!* (with unit tests in `RandomProblemTest`).
+- [x] **OFL Bundled Typography:**
+  - Bundled variable **Nunito** (regular + italic) and **JetBrains Mono** (`tnum`) in `app/src/main/res/font/`.
+  - Wired into `Type.kt` and `MathTypography.kt` with tuned `lineHeight` (`1.2x-1.45x`) and `letterSpacing`, plus OFL credits in Settings About.
+- [x] **M3 5-Tier Tonal Surface Hierarchy:**
+  - Defined `surfaceContainerLowest` through `surfaceContainerHighest` + `outlineVariant` in `LightColorScheme` and `DarkColorScheme` (`Color.kt`, `Theme.kt`), wired across cards, bars, and proof boards, and verified >= 4.5:1 contrast in `ThemeContrastTest`.
+- [x] **Tactile Canvas Base-Ten Manipulatives:**
+  - Added `BaseTenBlocks.kt` and upgraded `DrawingView.kt` and `DrawingViewAdd.kt` to Canvas-drawn manipulatives: 10x10 grid lines on hundred-flats, 10 segment notches on ten-sticks, glossy highlights on ones-dots, 3D-hint thousand cubes, and animated strike-through strokes (`StrikeThrough.kt`).
+- [x] **Active-Column X-Ray Spotlight & Spring Regroup Animations:**
+  - Added `ActivePlace.kt` and synchronized primary/secondary column spotlights across `NumericalView*` (`drawBehind`) and `ProofDrawing`/`ProofPlace`.
+  - Added spring physics for borrowed pieces fanning out and carried pieces hopping across (strictly gated by `LocalReducedMotion`).
+- [x] **Expressive Buddy Mascot & Finish Confetti:**
+  - Added `BuddyMascot.kt` (`+ / −` Buddy badge in `LessonPanel` reacting to Curious / Thinking / Surprised / Proud moods) and `FinishConfetti.kt` (lightweight Canvas confetti burst on Finish, gated by `LocalReducedMotion`).
+- [x] **Synthesized Classroom Sound Pack (`AudioTrack`):**
+  - Added pure-Kotlin `ClassroomSoundSynth.kt` + off-main-thread `ClassroomSoundPlayer.kt` (`LocalSoundPlayer`, zero audio asset bloat): ascending pentatonic marimba step pops, regroup sparkle chime, soft clamp thud, and 3-note finish fanfare + unit tests in `ClassroomSoundSynthTest`.
+  - Added persisted `sound_effects` toggle (default `true`) in `SettingsRepository` + `SettingsScreen`.
+- [x] **Problem Challenge Presets:**
+  - Added `SubtractionChallenge` (*No Regroup*, *Borrow Once*, *Double Regroup*, *Across Zero*) and `AdditionChallenge` (*No Regroup*, *Carry Once*, *Double Regroup*, *Carry to 1,000!*) generators in `RandomProblem.kt`, `ChallengeSheet.kt` picker next to Randomize, unit tests in `RandomProblemTest`, and instrumented flow test in `NavigationTest`.
 
 ---
 
