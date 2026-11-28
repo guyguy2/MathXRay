@@ -8,6 +8,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -171,154 +172,163 @@ private fun LessonPanelImpl(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = cardShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Lesson),
+        border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Column(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.primary)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
+        Box(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
+            Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
-                    modifier = Modifier.weight(1f, fill = false),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        if (isFinish) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.HelpOutline,
-                        contentDescription = stringResource(if (isFinish) R.string.lesson_step_complete else R.string.lesson_step_in_progress),
-                        tint = if (isFinish) finishHeaderIconTint(colors) else colors.onPrimary,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Text(
-                        stringResource(R.string.lesson_numbered_title, stepIndex + 1, copy.title),
-                        modifier = Modifier.semantics { heading() },
-                        style = LessonTitle,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-                Box(
                     modifier = Modifier
-                        .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f), CircleShape)
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
-                        .semantics { hideFromAccessibility() },
-                ) {
-                    Text(
-                        stringResource(R.string.lesson_step_count, stepIndex + 1, totalSteps),
-                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                }
-            }
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                AnimatedVisibility(
-                    visible = showWarning,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                ) {
-                    val bounceY = if (reducedMotion) {
-                        0f
-                    } else {
-                        val t = rememberInfiniteTransition(label = "bounce")
-                        val y by t.animateFloat(
-                            initialValue = 0f,
-                            targetValue = -4f,
-                            animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
-                            label = "bounceY",
-                        )
-                        y
-                    }
-                    Row(
-                        modifier = Modifier
-                            .padding(bottom = 4.dp)
-                            .graphicsLayer { translationY = bounceY }
-                            .semantics { liveRegion = LiveRegionMode.Polite },
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
-                        Text(
-                            warningText,
-                            color = MaterialTheme.colorScheme.error,
-                            style = LessonWarning,
-                        )
-                    }
-                }
-                Text(
-                    stringResource(R.string.lesson_quoted_explanation, copy.explanation),
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    style = LessonInstruction,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .padding(horizontal = 12.dp, vertical = if (onSelectStep != null) 4.dp else 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Row(
+                        .fillMaxWidth()
+                        .background(colors.primary)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    if (onBack != null) {
-                        FilledTonalIconButton(
-                            onClick = {
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                onBack()
-                            },
-                            enabled = stepIndex > 0,
-                            modifier = Modifier.size(48.dp),
+                    Row(
+                        modifier = Modifier.weight(1f, fill = false),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        BuddyBadge(mood = buddyMoodFor(kind, showWarning))
+                        Icon(
+                            if (isFinish) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.HelpOutline,
+                            contentDescription = stringResource(if (isFinish) R.string.lesson_step_complete else R.string.lesson_step_in_progress),
+                            tint = if (isFinish) finishHeaderIconTint(colors) else colors.onPrimary,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Text(
+                            stringResource(R.string.lesson_numbered_title, stepIndex + 1, copy.title),
+                            modifier = Modifier.semantics { heading() },
+                            style = LessonTitle,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f), CircleShape)
+                            .padding(horizontal = 10.dp, vertical = 3.dp)
+                            .semantics { hideFromAccessibility() },
+                    ) {
+                        Text(
+                            stringResource(R.string.lesson_step_count, stepIndex + 1, totalSteps),
+                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AnimatedVisibility(
+                        visible = showWarning,
+                        enter = fadeIn(),
+                        exit = fadeOut(),
+                    ) {
+                        val bounceY = if (reducedMotion) {
+                            0f
+                        } else {
+                            val t = rememberInfiniteTransition(label = "bounce")
+                            val y by t.animateFloat(
+                                initialValue = 0f,
+                                targetValue = -4f,
+                                animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
+                                label = "bounceY",
+                            )
+                            y
+                        }
+                        Row(
+                            modifier = Modifier
+                                .padding(bottom = 4.dp)
+                                .graphicsLayer { translationY = bounceY }
+                                .semantics { liveRegion = LiveRegionMode.Polite },
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(
-                                Icons.AutoMirrored.Rounded.ArrowBack,
-                                contentDescription = stringResource(R.string.lesson_previous_step),
+                            Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                            Text(
+                                warningText,
+                                color = MaterialTheme.colorScheme.error,
+                                style = LessonWarning,
                             )
                         }
                     }
-                    Button(
-                        onClick = onAdvanceWithHaptic,
-                        modifier = Modifier.semantics { stateDescription = progressDescription },
-                        shape = MaterialTheme.shapes.medium,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = buttonContainer,
-                            contentColor = buttonContent,
-                        ),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    Text(
+                        stringResource(R.string.lesson_quoted_explanation, copy.explanation),
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = LessonInstruction,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colors.surfaceContainerHigh)
+                        .padding(horizontal = 12.dp, vertical = if (onSelectStep != null) 4.dp else 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text(
-                            if (isLast) stringResource(R.string.lesson_start_over) else action.localizedLabel(),
-                            style = LessonAdvance,
-                            color = buttonContent,
-                        )
-                        Icon(
-                            advanceIcon,
-                            contentDescription = null,
-                            modifier = Modifier.padding(start = 6.dp).size(16.dp),
-                            tint = buttonContent,
+                        if (onBack != null) {
+                            FilledTonalIconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    onBack()
+                                },
+                                enabled = stepIndex > 0,
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.lesson_previous_step),
+                                )
+                            }
+                        }
+                        Button(
+                            onClick = onAdvanceWithHaptic,
+                            modifier = Modifier.semantics { stateDescription = progressDescription },
+                            shape = MaterialTheme.shapes.medium,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = buttonContainer,
+                                contentColor = buttonContent,
+                            ),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                        ) {
+                            Text(
+                                if (isLast) stringResource(R.string.lesson_start_over) else action.localizedLabel(),
+                                style = LessonAdvance,
+                                color = buttonContent,
+                            )
+                            Icon(
+                                advanceIcon,
+                                contentDescription = null,
+                                modifier = Modifier.padding(start = 6.dp).size(16.dp),
+                                tint = buttonContent,
+                            )
+                        }
+                    }
+                    if (onSelectStep != null && totalSteps > 1) {
+                        StepProgressDots(
+                            currentStep = stepIndex,
+                            totalSteps = totalSteps,
+                            onSelectStep = { target ->
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onSelectStep(target)
+                            },
                         )
                     }
                 }
-                if (onSelectStep != null && totalSteps > 1) {
-                    StepProgressDots(
-                        currentStep = stepIndex,
-                        totalSteps = totalSteps,
-                        onSelectStep = { target ->
-                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                            onSelectStep(target)
-                        },
-                    )
-                }
             }
+            FinishConfetti(
+                active = isFinish,
+                burstKey = stepIndex,
+                modifier = Modifier.matchParentSize(),
+            )
         }
     }
 }

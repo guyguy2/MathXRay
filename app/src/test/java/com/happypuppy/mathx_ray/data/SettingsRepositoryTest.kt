@@ -42,6 +42,7 @@ class SettingsRepositoryTest {
         assertEquals(ThemeMode.System, s.themeMode)
         assertEquals(true, s.dynamicColor)
         assertEquals(DigitRange.Three, s.digitRange)
+        assertEquals(true, s.soundEffects)
     }
 
     @Test fun `theme mode round trip`() = runTest(dispatcher) {
@@ -65,15 +66,24 @@ class SettingsRepositoryTest {
         assertEquals(DigitRange.Two, repo.settings.first().digitRange)
     }
 
+    @Test fun `sound effects round trip`() = runTest(dispatcher) {
+        repo.setSoundEffects(false)
+        assertEquals(false, repo.settings.first().soundEffects)
+        repo.setSoundEffects(true)
+        assertEquals(true, repo.settings.first().soundEffects)
+    }
+
     @Test fun `resetAll clears everything`() = runTest(dispatcher) {
         repo.setThemeMode(ThemeMode.Dark)
         repo.setDynamicColor(false)
         repo.setDigitRange(DigitRange.One)
+        repo.setSoundEffects(false)
         repo.resetAll()
         val s = repo.settings.first()
         assertEquals(ThemeMode.System, s.themeMode)
         assertEquals(true, s.dynamicColor)
         assertEquals(DigitRange.Three, s.digitRange)
+        assertEquals(true, s.soundEffects)
     }
 
     @Test fun `unknown token falls back to default`() = runTest(dispatcher) {

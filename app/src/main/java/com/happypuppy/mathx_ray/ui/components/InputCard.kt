@@ -3,6 +3,7 @@ package com.happypuppy.mathx_ray.ui.components
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,6 +42,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
 import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
 import com.happypuppy.mathx_ray.ui.theme.MathInput
@@ -62,8 +64,9 @@ fun InputCard(
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Supporting),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Row(
             modifier = Modifier
@@ -103,6 +106,7 @@ private fun NumField(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val focusManager = LocalFocusManager.current
     val focusRequester = remember { FocusRequester() }
     val reducedMotion = LocalReducedMotion.current
@@ -129,6 +133,7 @@ private fun NumField(
     val shakeAndBuzz = {
         clampPulse++
         haptics.performHapticFeedback(HapticFeedbackType.Reject)
+        soundPlayer.playClampThud()
     }
     val commit = {
         val committed = commitNumFieldInput(text, min, max, fallback = value)

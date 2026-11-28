@@ -23,11 +23,13 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 internal val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
 internal val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
 internal val DIGIT_RANGE_KEY = stringPreferencesKey("digit_range")
+internal val SOUND_EFFECTS_KEY = booleanPreferencesKey("sound_effects")
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.System,
     val dynamicColor: Boolean = true,
     val digitRange: DigitRange = DigitRange.Three,
+    val soundEffects: Boolean = true,
 )
 
 class SettingsRepository(private val dataStore: DataStore<Preferences>) {
@@ -48,6 +50,7 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
                 themeMode = ThemeMode.fromToken(prefs[THEME_MODE_KEY]),
                 dynamicColor = prefs[DYNAMIC_COLOR_KEY] ?: true,
                 digitRange = DigitRange.fromToken(prefs[DIGIT_RANGE_KEY]),
+                soundEffects = prefs[SOUND_EFFECTS_KEY] ?: true,
             )
         }
 
@@ -61,6 +64,10 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setDigitRange(range: DigitRange) {
         dataStore.edit { it[DIGIT_RANGE_KEY] = range.token }
+    }
+
+    suspend fun setSoundEffects(enabled: Boolean) {
+        dataStore.edit { it[SOUND_EFFECTS_KEY] = enabled }
     }
 
     suspend fun resetAll() {

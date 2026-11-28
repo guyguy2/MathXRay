@@ -10,6 +10,27 @@
     <string name="tab_add_label">Add</string>
 
     <string name="action_randomize">Randomize</string>
+    <string name="action_challenges">Challenges</string>
+
+    <string name="challenge_subtraction_title">Subtraction Challenges</string>
+    <string name="challenge_addition_title">Addition Challenges</string>
+    <string name="challenge_picker_subtitle">Pick a skill to practice with a fresh problem.</string>
+    <string name="challenge_no_regroup">No Regroup</string>
+    <string name="challenge_borrow_once">Borrow Once</string>
+    <string name="challenge_double_regroup">Double Regroup</string>
+    <string name="challenge_across_zero">Across Zero</string>
+    <string name="challenge_carry_once">Carry Once</string>
+    <string name="challenge_carry_to_thousand">Carry to 1,000!</string>
+    <string name="challenge_sub_no_regroup_desc">Warm-up subtraction with plenty of pieces in every column.</string>
+    <string name="challenge_sub_borrow_once_desc">Practice ungrouping one column next door.</string>
+    <string name="challenge_sub_double_regroup_desc">Regroup both the Ones and the Tens (e.g. 423 &#8722; 156).</string>
+    <string name="challenge_sub_across_zero_desc">Borrow across a zero in the Tens place (e.g. 403 &#8722; 156).</string>
+    <string name="challenge_add_no_carry_desc">Warm-up addition with no carrying needed.</string>
+    <string name="challenge_add_carry_once_desc">Make a ten in one column and carry it next door.</string>
+    <string name="challenge_add_double_carry_desc">Chain two carries across columns.</string>
+    <string name="challenge_add_carry_to_thousand_desc">Build a brand-new Thousand block (sum 1,000+).</string>
+    <string name="challenge_needs_two_digits">Switch to Medium or Hard (2+ digits) in Settings.</string>
+    <string name="challenge_needs_three_digits">Switch to Hard (3 digits) in Settings.</string>
 
     <string name="label_numerical_view">NUMERICAL VIEW</string>
     <string name="label_proof_drawing">X-RAY PROOF DRAWING</string>
@@ -145,13 +166,14 @@
     <string name="settings_label_theme">Theme</string>
     <string name="settings_label_dynamic_color">Dynamic color (Material You)</string>
     <string name="settings_label_number_range">Number range</string>
+    <string name="settings_label_sound_effects">Sound effects</string>
     <string name="settings_practice_help">Affects the Random button range and clamps the maximum value you can type.</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_tagline">Visual subtraction and addition with proof drawings.</string>
     <string name="settings_about_privacy_title">Privacy</string>
     <string name="settings_about_privacy_body">Math X-Ray stores your preferences on this device. Android can back them up or transfer them according to your system settings.</string>
     <string name="settings_about_licenses_title">Open-source licenses</string>
-    <string name="settings_about_licenses_body">Built with Jetpack Compose, Material 3, AndroidX DataStore, and Kotlin Coroutines, all under the Apache License 2.0.</string>
+    <string name="settings_about_licenses_body">Built with Jetpack Compose, Material 3, AndroidX DataStore, and Kotlin Coroutines (Apache License 2.0), plus Nunito and JetBrains Mono fonts (SIL Open Font License 1.1).</string>
 
     <string name="theme_mode_system">System</string>
     <string name="theme_mode_light">Light</string>

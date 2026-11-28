@@ -1,5 +1,8 @@
 package com.happypuppy.mathx_ray.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +24,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -32,14 +43,18 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.domain.ActiveColumns
 import com.happypuppy.mathx_ray.domain.MathOperation
 import com.happypuppy.mathx_ray.domain.MathPlace
 import com.happypuppy.mathx_ray.domain.NumericalSummary
+import com.happypuppy.mathx_ray.domain.SpotlightLevel
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.SubtractionDisplayState
+import com.happypuppy.mathx_ray.domain.activeColumns
 import com.happypuppy.mathx_ray.domain.numericalSummary
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.BigDigit
+import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
 import com.happypuppy.mathx_ray.ui.theme.MathOperator
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
@@ -57,6 +72,73 @@ internal fun EmptyDigitSlot() {
     )
 }
 
+internal fun DrawScope.drawColumnSpotlight(
+    slotWidthPx: Float,
+    place: MathPlace,
+    level: SpotlightLevel,
+    alphaMultiplier: Float,
+    fillColor: Color,
+    borderColor: Color,
+) {
+    if (level == SpotlightLevel.None || alphaMultiplier <= 0f) return
+    val columnFromRight = when (place) {
+        MathPlace.Ones -> 0
+        MathPlace.Tens -> 1
+        MathPlace.Hundreds -> 2
+        MathPlace.Thousands -> 3
+    }
+    val rightEdge = size.width - columnFromRight * slotWidthPx
+    val leftEdge = rightEdge - slotWidthPx
+    if (leftEdge < 0f) return
+    val inset = 2.dp.toPx()
+    val corner = CornerRadius(10.dp.toPx(), 10.dp.toPx())
+    val fillAlpha = (if (level == SpotlightLevel.Primary) 0.45f else 0.20f) * alphaMultiplier
+    val strokeAlpha = (if (level == SpotlightLevel.Primary) 0.55f else 0.26f) * alphaMultiplier
+    drawRoundRect(
+        color = fillColor.copy(alpha = fillAlpha),
+        topLeft = Offset(leftEdge + inset, 0f),
+        size = Size(slotWidthPx - inset * 2f, size.height),
+        cornerRadius = corner,
+    )
+    drawRoundRect(
+        color = borderColor.copy(alpha = strokeAlpha),
+        topLeft = Offset(leftEdge + inset, 0f),
+        size = Size(slotWidthPx - inset * 2f, size.height),
+        cornerRadius = corner,
+        style = Stroke(width = 1.25.dp.toPx()),
+    )
+}
+
+@Composable
+internal fun Modifier.numericalColumnSpotlight(
+    slotWidth: Dp,
+    active: ActiveColumns,
+    places: List<MathPlace>,
+): Modifier {
+    val reducedMotion = LocalReducedMotion.current
+    val fillColor = MaterialTheme.colorScheme.primaryContainer
+    val borderColor = MaterialTheme.colorScheme.primary
+    val hasSpotlight = active.primary != null || active.secondary != null
+    val spotlightAlpha by animateFloatAsState(
+        targetValue = if (hasSpotlight) 1f else 0f,
+        animationSpec = if (reducedMotion) snap() else tween(durationMillis = 220),
+        label = "numericalSpotlightAlpha",
+    )
+    return drawBehind {
+        val slotPx = slotWidth.toPx()
+        for (place in places) {
+            drawColumnSpotlight(
+                slotWidthPx = slotPx,
+                place = place,
+                level = active.levelFor(place),
+                alphaMultiplier = spotlightAlpha,
+                fillColor = fillColor,
+                borderColor = borderColor,
+            )
+        }
+    }
+}
+
 @Composable
 fun NumericalView(
     state: SubtractionDisplayState,
@@ -72,11 +154,12 @@ fun NumericalView(
     val primary = MaterialTheme.colorScheme.primary
     val carryColor = MaterialTheme.colorScheme.error
     val description = numericalDescription(state.numericalSummary(stage))
+    val spotlight = stage.activeColumns(acrossZero = state.acrossZero)
 
     Card(
         modifier = modifier.clearAndSetSemantics { contentDescription = description },
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
         elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Numerical),
         border = BorderStroke(2.dp, MaterialTheme.colorScheme.primaryContainer),
     ) {
@@ -90,7 +173,14 @@ fun NumericalView(
                 Text(stringResource(R.string.label_numerical_view), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(
-                modifier = Modifier.align(Alignment.Center).padding(top = 18.dp),
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .padding(top = 18.dp)
+                    .numericalColumnSpotlight(
+                        slotWidth = slot,
+                        active = spotlight,
+                        places = listOf(MathPlace.Hundreds, MathPlace.Tens, MathPlace.Ones),
+                    ),
                 horizontalAlignment = Alignment.End,
             ) {
                 val onesSubtracted = stage != Stage.Start &&

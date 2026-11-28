@@ -7,7 +7,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.StepKind
 import com.happypuppy.mathx_ray.domain.additionDisplayState
 import com.happypuppy.mathx_ray.domain.generateAdditionSteps
 import com.happypuppy.mathx_ray.ui.components.DrawingViewAdd
@@ -33,12 +35,25 @@ fun AdditionScreen(
     val displayState = remember(topInput, bottomInput, currentStep.stage) {
         additionDisplayState(topInput, bottomInput, currentStep.stage)
     }
+    val soundPlayer = LocalSoundPlayer.current
 
-    val onAdvance = remember(steps.size, safeStep, onStepChange) {
-        { onStepChange(if (safeStep < steps.size - 1) safeStep + 1 else 0) }
+    val navigateToStep = remember(steps, onStepChange, soundPlayer) {
+        { target: Int ->
+            val clamped = target.coerceIn(0, steps.lastIndex)
+            when (steps[clamped].kind) {
+                StepKind.Finish -> soundPlayer.playFinishFanfare()
+                StepKind.Regroup -> soundPlayer.playRegroupSparkle()
+                else -> soundPlayer.playStepPop(clamped)
+            }
+            onStepChange(clamped)
+        }
     }
-    val onBack = remember(safeStep, onStepChange) {
-        { if (safeStep > 0) onStepChange(safeStep - 1) }
+
+    val onAdvance = remember(steps.size, safeStep, navigateToStep) {
+        { navigateToStep(if (safeStep < steps.size - 1) safeStep + 1 else 0) }
+    }
+    val onBack = remember(safeStep, navigateToStep) {
+        { if (safeStep > 0) navigateToStep(safeStep - 1) }
     }
 
     LessonScaffold(
@@ -56,8 +71,12 @@ fun AdditionScreen(
                 bottomMax = digitRange.max,
             )
         },
-        numericalView = { mod -> NumericalViewAdd(displayState, topInput, bottomInput, modifier = mod) },
-        drawingView = { mod -> DrawingViewAdd(displayState, digitRange, modifier = mod) },
+        numericalView = { mod ->
+            NumericalViewAdd(displayState, topInput, bottomInput, modifier = mod, stage = currentStep.stage)
+        },
+        drawingView = { mod ->
+            DrawingViewAdd(displayState, digitRange, modifier = mod, stage = currentStep.stage)
+        },
         bottomBar = {
             LessonPanel(
                 step = currentStep,
@@ -65,7 +84,7 @@ fun AdditionScreen(
                 totalSteps = steps.size,
                 onAdvance = onAdvance,
                 onBack = onBack,
-                onSelectStep = onStepChange,
+                onSelectStep = navigateToStep,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
             )
         },

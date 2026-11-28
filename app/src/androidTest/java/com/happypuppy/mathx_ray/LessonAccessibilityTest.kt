@@ -186,14 +186,25 @@ class LessonAccessibilityTest {
     @Test
     fun settingsRowsExposeToggleGroupAndHeadingSemantics() {
         var dynamicColor by mutableStateOf(true)
+        var soundEffects by mutableStateOf(true)
         rule.setContent {
             MathXRayTheme(dynamicColor = false) {
-                SettingsScreen(ThemeMode.System, {}, dynamicColor, { dynamicColor = it }, DigitRange.Three, {})
+                SettingsScreen(
+                    themeMode = ThemeMode.System,
+                    onThemeModeChange = {},
+                    dynamicColor = dynamicColor,
+                    onDynamicColorChange = { dynamicColor = it },
+                    digitRange = DigitRange.Three,
+                    onDigitRangeChange = {},
+                    soundEffects = soundEffects,
+                    onSoundEffectsChange = { soundEffects = it },
+                )
             }
         }
 
         rule.onNodeWithText("APPEARANCE").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         rule.onNodeWithText("Dynamic color (Material You)").assertIsOn().performClick().assertIsOff()
+        rule.onNodeWithText("Sound effects").assertIsOn().performClick().assertIsOff()
         rule.onNodeWithContentDescription("Theme")
             .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
         rule.onNodeWithContentDescription("Number range")
