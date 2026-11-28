@@ -103,9 +103,9 @@
   - Published `docs/privacy.html` via GitHub Pages (`https://guyguy2.github.io/MathXRay/privacy.html`) and added a parent-safe Privacy Policy link (`ParentGateDialog` adult multiplication gate + `ActivityNotFoundException` fallback) in `SettingsScreen`.
 - [x] **Upload Keystore:**
   - Generated `~/.config/android-cicd/keystores/key_mathXRay.p12` (PKCS12, RSA 4096-bit, alias `upload`, SHA-256 `E8:93:CE:E9:58:3C:20:71:9D:6E:D0:C6:7A:4A:81:11:58:D7:64:4B:61:DD:A1:A7:67:39:A3:7B:59:13:29:58`), saved password in macOS Login Keychain (`android-cicd:com.happypuppy.mathx_ray` / `upload`), configured git-ignored `keystore.properties`, and built/verified signed `1.0.0 (1)` AAB (`~/.local/share/android-cicd/artifacts/com.happypuppy.mathx_ray/1/app-release.aab`). *(Still back up `.p12` + password in LastPass & Dropbox.)*
-- [ ] **Store Listing & Graphics:**
-  - Update [docs/play-store-listing.md](play-store-listing.md) (accurate button labels, `HappyPuppyApps`, Privacy Policy URL, support email).
-  - Produce `512x512` hi-res icon, `1024x500` feature graphic, and phone + 7"/10" tablet screenshots from `Pixel_10`.
+- [x] **Store Listing & Graphics:**
+  - Updated [docs/play-store-listing.md](play-store-listing.md) (accurate Wave 2 features & button labels, `HappyPuppyApps`, live Privacy Policy URL, Kids & Families `6–8`/`9–12`/`13+`).
+  - Rolled out **Glossy Base-Ten Math Magnifier** across adaptive launcher mipmaps, monochrome icon, splash icon, `512×512` store icon (`docs/store-assets/icon_512.png`), `1024×500` feature graphic (`docs/store-assets/feature_graphic_1024x500.png`), 6 phone screenshots + 2 tablet screenshots from `Pixel_10`, and rebuilt signed `1.0.0 (1)` AAB (`4.53 MB`).
 - [ ] **First Manual Internal Upload + Local Rex Release:**
   - Upload first signed `app-release.aab` (`1.0.0`, `versionCode 1`) manually to `internal` and choose **Google-generated Play App Signing key**.
   - Smoke test via Play Internal opt-in, then ship/promote to Production via `/Users/guy/dev/android/cicd` local Rex pipeline and update `cicd/app-state.md` + `cicd/release-log.md`.

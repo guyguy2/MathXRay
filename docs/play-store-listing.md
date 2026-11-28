@@ -29,50 +29,45 @@ Visual subtraction & addition for kids — see the math, ungroup, and carry.
 ```
 Math X-Ray turns the standard addition and subtraction algorithms into something kids can actually see.
 
-Every problem is shown two ways at once: the familiar pencil-and-paper layout on one side, and an "x-ray" drawing on the other made of hundreds-blocks, tens-sticks, and ones-dots. Watch a digit get crossed out, a stick get traded for ten dots, and the answer fall into place — step by step.
+Every problem is shown two ways at once: the familiar pencil-and-paper layout on top, and an "X-Ray" proof drawing right beside it made of tactile 10×10 hundreds-flats, 10-segment tens-sticks, and ones-dots. Watch a digit get crossed out, a stick trade into ten dots, a carry hop into the next column, and the answer fall into place — one clear step at a time.
 
 WHO IT'S FOR
-- Kids learning 1-, 2-, and 3-digit addition and subtraction (roughly grades 1–3).
-- Parents and tutors looking for a visual way to explain regrouping ("borrowing" and "carrying").
-- Classroom teachers who want a quick, distraction-free demo on a phone or tablet.
+- Kids learning 1-, 2-, and 3-digit addition and subtraction (ages 6–12, roughly grades 1–3).
+- Parents and tutors looking for a visual way to explain regrouping ("borrowing" across zero and "carrying" to 1,000).
+- Classroom teachers who want a fast, distraction-free visual demo on a phone or tablet.
 
 WHAT IT DOES
-- Guided lessons. Tap "Next" to walk through a problem one short step at a time, with friendly hints like "More on the floor? Go next door!" when it's time to ungroup.
-- Two views, one truth. The numerical view shows crossings-out and regrouped digits; the X-Ray drawing shows the same trade happening with manipulatives. Kids see why the algorithm works.
-- Addition and subtraction. Separate modes for each, with carry-over and ungrouping handled automatically.
-- Random problems. One tap generates a fresh problem inside the chosen number range.
-- 1-, 2-, or 3-digit practice. Pick the range that matches where your kid is in school.
-- Adaptive layout. Stacks on phones; splits side-by-side on tablets and foldables.
-- Light, Dark, and System themes. Optional Material You dynamic color on supported devices.
-- No accounts, no ads, no trackers, no in-app purchases. The app does not collect personal data and works fully offline.
+- Guided step-by-step lessons. Tap through each column ("Check the Ones", "Ungroup Tens", "Check the Tens") with friendly hints like "More on the floor? Go next door!" and an expressive Buddy guide.
+- Step Back & progress dots. Jump forward or backward to any step so kids can replay tricky trades as many times as they like.
+- Synced X-Ray column spotlight. The active Ones, Tens, or Hundreds column highlights across both the numbers and the base-ten blocks at the same time.
+- Tricky skills made easy. Use the Challenges picker to practice No Regroup, Borrow Once, Double Regroup, Across Zero (like 403 − 156), or Carry to 1,000! — or tap Randomize for a fresh problem anytime.
+- 1-, 2-, or 3-digit practice. Switch between Easy, Medium, and Hard in Settings to match what your learner is working on.
+- Gentle classroom sound effects. Soft synthesized marimba pops, regroup chimes, and a finish celebration fanfare (easy to toggle off in Settings).
+- Adaptive & accessible design. Stacks cleanly on phones, splits side-by-side on tablets and foldables, supports Light/Dark/System themes + Material You, large text (200% font scale), TalkBack, and Reduced Motion.
+- Built for kids & families. Zero ads, zero in-app purchases, zero accounts, zero tracking SDKs, zero permissions. Works 100% offline.
 
 FREE AND OPEN SOURCE
-Math X-Ray is free to download and free to use, with no ads and no in-app purchases. The full source code is available on GitHub:
+Math X-Ray is free to download and use, with full source code on GitHub:
 
 https://github.com/guyguy2/MathXRay
 
-Issues, suggestions, and pull requests are welcome.
-
 PERMISSIONS
-None required. The app does not access the network, contacts, location, camera, microphone, or storage.
+None required. Math X-Ray does not access the internet, contacts, location, camera, microphone, or storage.
 
 REQUIREMENTS
 Android 12 (API 31) or later.
 ```
 
-(approx. 1,810 / 4,000 characters)
+(approx. 2,340 / 4,000 characters)
 
 ---
 
 ## Categorization
 
-- **App category:** Education (alternative: Educational under Games — pick Education
-  unless Play Console requires a Games category)
-- **Content rating:** Everyone
-- **Target audience age range:** Ages 6–8 (primary), 9–12 (secondary)
-- **Tags / keywords (for ASO, used in metadata where allowed):** math, subtraction,
-  addition, regrouping, borrowing, carrying, place value, elementary math, kids math,
-  homework helper, base ten blocks, manipulatives
+- **App category:** Education
+- **Content rating:** Everyone (IARC)
+- **Target audience age range:** `6–8`, `9–12`, `13+` (Kids & Families)
+- **Tags / keywords:** math, subtraction, addition, regrouping, borrowing, carrying, place value, elementary math, kids math, homework helper, base ten blocks, manipulatives
 
 ## Contact and policy
 
@@ -89,21 +84,19 @@ Declare:
 - Encrypted in transit: N/A (no network use)
 - User can request data deletion: N/A
 
-## Graphic assets needed (not in this doc)
+## Store Graphics (`docs/store-assets/`)
 
-Per Play Console current requirements:
-- App icon: 512×512 PNG (32-bit, with alpha).
-- Feature graphic: 1024×500 PNG or JPEG.
-- Phone screenshots: at least 2, up to 8 (16:9 or 9:16, min 320 px short side).
-- 7" / 10" tablet screenshots: optional but recommended (the app has a tablet layout).
-- Promo video (YouTube URL): optional.
+Ready for upload in Play Console → **Grow users → Store presence → Main store listing**:
 
-Suggested screenshot set (8 frames):
-1. Subtraction screen mid-lesson, showing crossed-out digit and regrouped tens.
-2. Subtraction X-Ray drawing with a tens-stick being traded for ten dots.
-3. Addition screen showing a carry from ones to tens.
-4. Addition X-Ray drawing with ten ones-dots being grouped into a stick.
-5. Random problem just generated.
-6. Tablet / foldable side-by-side layout.
-7. Settings screen showing 1-/2-/3-digit range and theme picker.
-8. Light + dark theme split or Material You sample.
+- **App icon (`512×512` PNG):** `docs/store-assets/icon_512.png`
+- **Feature graphic (`1024×500` PNG):** `docs/store-assets/feature_graphic_1024x500.png`
+- **Phone screenshots (`1080×2424` PNG):**
+  1. `docs/store-assets/phone_01_subtraction_spotlight.png` — Subtraction step 2 (*More on the Floor!*) with synced X-Ray column spotlight & surprised Buddy
+  2. `docs/store-assets/phone_02_subtraction_regroup.png` — Subtraction step 3 (*Trade Tens for Ones*) showing crossed-out stick, 10 borrowed dots, and `13 − 6 = 7`
+  3. `docs/store-assets/phone_03_across_zero.png` — Borrowing across zero (`403 − 156`) showing `10 → 9` trade clearly
+  4. `docs/store-assets/phone_04_addition_carry_1000.png` — Addition carrying to `1,000+` with 3D Thousand cube & carried blocks
+  5. `docs/store-assets/phone_05_challenges.png` — Challenges picker sheet (*No Regroup*, *Borrow Once*, *Double Regroup*, *Across Zero*)
+  6. `docs/store-assets/phone_06_dark_mode.png` — Dark mode subtraction lesson showing crisp 5-tier tonal surfaces
+- **Tablet screenshots (side-by-side layout):**
+  1. `docs/store-assets/tablet7_01_subtraction_side_by_side.png` — 7" tablet landscape side-by-side Numerical + X-Ray Proof Drawing
+  2. `docs/store-assets/tablet10_01_addition_side_by_side.png` — 10" tablet landscape side-by-side Addition with Carry to 1,000
