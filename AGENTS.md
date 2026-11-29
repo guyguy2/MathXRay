@@ -65,7 +65,7 @@ Follow workspace skills `android-ux-design` (Material 3 tokens, typography, tona
 
 ## Build, versioning and release
 
-- `versionCode` / `versionName` default to `1` / `"1.0"` in `app/build.gradle.kts` and are overridden by `-PversionCode`/`-PversionName` or `VERSION_CODE`/`VERSION_NAME` env vars. Always use clean semantic `versionName` (never commit hashes - see `../cicd/AGENTS.md`).
+- `versionCode` / `versionName` default to `1` / `"1.0"` in `app/build.gradle.kts` and are overridden by `-PversionCode`/`-PversionName` or `VERSION_CODE`/`VERSION_NAME` env vars. Always use clean semantic `versionName` (never commit hashes - see `../../cicd/AGENTS.md`).
 - Release builds enable R8 (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), `ndk.debugSymbolLevel = "SYMBOL_TABLE"`, and fail the build if `targetSdk < 36` (Play policy gate in `app/build.gradle.kts`). Debug builds enable pseudolocales (`en-XA`, `ar-XB`).
 - Local signing reads `keystore.properties` (git-ignored) or `ANDROID_KEYSTORE_*` env vars; without them the release build is unsigned. Never commit keystores, `keystore.properties`, or service-account files.
 - Gradle Play Publisher (`com.github.triplet.play`) is configured for keyless ADC auth (`internal` track, `COMPLETED`, app bundles). `app/src/main/play/release-notes/` is git-ignored.
@@ -82,9 +82,10 @@ This repo does not hold the release tooling. **Always prefer local CI/CD steps (
   - `cicd/10-use-case-new-app.md`: first-time Play Console setup for a new app.
   - `cicd/14-local-and-self-hosted-pipelines.md` and `cicd/release-log.md`.
 - Sibling apps on the same pipeline:
-  - `SimpleDayCounter` (`com.happypuppy.daycounter`, alias `daycounter`) at `/Users/guy/dev/android/SimpleDayCounter`
-  - `SpeechTimer_Jetpack` (`com.happypuppy.toastmasterstimer`, alias `speechtimer`) at `/Users/guy/dev/android/SpeechTimer_Jetpack`
-  - `MemoryLights` (`com.happypuppy.memorylights`, alias `memorylights`) at `/Users/guy/dev/android/MemoryLights`
+  - `SimpleDayCounter` (`com.happypuppy.daycounter`, alias `daycounter`) at `/Users/guy/dev/android/prod/SimpleDayCounter`
+  - `SpeechTimer_Jetpack` (`com.happypuppy.toastmasterstimer`, alias `speechtimer`) at `/Users/guy/dev/android/prod/SpeechTimer_Jetpack`
+  - `MemoryLights` (`com.happypuppy.memorylights`, alias `memorylights`) at `/Users/guy/dev/android/prod/MemoryLights`
+  - `SimpleRandomReminders` (`com.happypuppy.simplerandomreminders`, alias `randomreminders`) at `/Users/guy/dev/android/prod/SimpleRandomReminders`
 - Run local CI/CD from the hub directory:
 
 ```bash

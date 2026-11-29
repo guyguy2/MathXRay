@@ -21,14 +21,15 @@
 
 ## Session Resume State
 
-- **Current branch:** `main` (Waves 1, 2 & 4 merged; ready for **Wave 5** Play Store onboarding & v1.0.0 launch)
+- **Current branch:** `main` (Waves 1, 2, 4 & 5 complete; `1.0.0 (1)` submitted to Google Play Production review on 2026-11-28)
 - **Completed waves:**
   - Wave 1 (verified green: 88/88 unit tests, 30/30 `Pixel_10` instrumented tests, 0 lint errors)
   - Wave 2 (verified green: 104/104 unit tests, 31/31 `Pixel_10` instrumented tests, 0 lint errors, R8 `assembleRelease` green)
-  - Wave 4 (verified green: Gradle `9.9.2`, AGP `9.5.3`, Kotlin `2.4.21`, Compose BOM `2026.11.01`, `compileSdk 37.1`, `targetSdk 36`, `core-splashscreen 1.2.0`; 115/115 unit tests, 38/38 `Pixel_10` instrumented/ATF tests with zero allow-list, 0 lint errors, `gplay preflight` 0 errors, 16 KB ELF aligned, R8 minified release APK smoke green)
-- **Active wave:** Ready for **Wave 5** (publish `privacy.html` via GitHub Pages + parent-safe Settings link, generate upload keystore `key_mathXRay.p12`, Play Console App Content & Kids/Families declarations, Store Listing + graphics, first manual internal AAB upload + local Rex release)
-- **Play Console draft:** **Created** (`Math X-Ray`, `com.happypuppy.mathx_ray`, App ID **`4974206405729599259`**, [Dashboard](https://play.google.com/console/u/0/developers/8893200196755101944/app/4974206405729599259/app-dashboard))
-- **Next action:** Push Wave 4 to `origin/main` and begin **Wave 5** Play Store onboarding.
+  - Wave 4 (verified green: Gradle `9.9.2`, AGP `9.5.3`, Kotlin `2.4.21`, Compose BOM `2026.11.01`, `compileSdk 37.1`, `targetSdk 36`, `core-splashscreen 1.2.0`; 117/117 unit tests, 39/39 `Pixel_10` instrumented/ATF tests with zero allow-list, 0 lint errors, `gplay preflight` 0 errors, 16 KB ELF aligned, R8 minified release APK smoke green)
+  - Wave 5 (Play Console App ID `4974206405729599259`, 10/10 App Content declarations incl. Kids/Families & Teacher Approved opt-in, Privacy Policy live, `key_mathXRay.p12` backed up to Dropbox & LastPass, signed `1.0.0 (1)` AAB submitted to Production for review on 2026-11-28)
+- **Active wave:** Monitoring `1.0.0 (1)` initial Google Play review; ready for **Wave 3 (v1.1)** post-launch features plus unshipped Nunito typography polish (`1f04f3b`)
+- **Play Console:** **In Initial Review** (`Math X-Ray`, `com.happypuppy.mathx_ray`, App ID **`4974206405729599259`**, [Dashboard](https://play.google.com/console/u/0/developers/8893200196755101944/app/4974206405729599259/app-dashboard))
+- **Next action:** Confirm `1.0.0 (1)` goes live on Google Play, then ship v1.1 (`1f04f3b` typography polish + Wave 3 Quiz/Stickers/TTS) via `/Users/guy/dev/android/cicd` local Rex/GPP pipeline.
 
 ---
 
@@ -92,20 +93,19 @@
 
 ---
 
-## Wave 5 — Google Play Store Onboarding & v1.0.0 Launch
+## Wave 5 - Google Play Store Onboarding & v1.0.0 Launch *(DONE - IN REVIEW)*
 
 - [x] **Play Console App Draft created (`HappyPuppyApps`, App ID `4974206405729599259`):**
   - Created **Math X-Ray** (`com.happypuppy.mathx_ray`, `App`, `Free`, `en-US`) on 2026-11-27.
-- [ ] **Play Console App Content & Declarations:**
-  - Complete App Content declarations: Privacy Policy URL, Ads (`No`), Content Rating (IARC `Everyone`), Target Audience & Kids/Families (`6-8`, `9-12`, `13+`), Data Safety (`No data collected or shared`), Government/Health/Financial (`No`).
-  - Verify Account-level CI service account permissions (`play-ci-testing`, `play-ci-production`).
+- [x] **Play Console App Content & Declarations:**
+  - Completed all 10/10 App Content declarations on 2026-11-28: Privacy Policy URL, Ads (`No`), Content Rating (IARC `Everyone` / PEGI 3 / USK All ages), Target Audience & Kids/Families (`6-8`, `9-12`, `13-15`, `16-17`, `18+`, Teacher Approved opted in), Data Safety (`No data collected or shared` + Families Policy badge), Government/Health/Financial (`No`).
+  - Account-level CI service account permissions (`play-ci-testing`, `play-ci-production`) active.
 - [x] **Privacy Policy & Parent-Safe About:**
   - Published `docs/privacy.html` via GitHub Pages (`https://guyguy2.github.io/MathXRay/privacy.html`) and added a parent-safe Privacy Policy link (`ParentGateDialog` adult multiplication gate + `ActivityNotFoundException` fallback) in `SettingsScreen`.
 - [x] **Upload Keystore:**
-  - Generated `~/.config/android-cicd/keystores/key_mathXRay.p12` (PKCS12, RSA 4096-bit, alias `upload`, SHA-256 `E8:93:CE:E9:58:3C:20:71:9D:6E:D0:C6:7A:4A:81:11:58:D7:64:4B:61:DD:A1:A7:67:39:A3:7B:59:13:29:58`), saved password in macOS Login Keychain (`android-cicd:com.happypuppy.mathx_ray` / `upload`), configured git-ignored `keystore.properties`, and built/verified signed `1.0.0 (1)` AAB (`~/.local/share/android-cicd/artifacts/com.happypuppy.mathx_ray/1/app-release.aab`). *(Still back up `.p12` + password in LastPass & Dropbox.)*
+  - Generated `~/.config/android-cicd/keystores/key_mathXRay.p12` (PKCS12, RSA 4096-bit, alias `upload`, SHA-256 `E8:93:CE:E9:58:3C:20:71:9D:6E:D0:C6:7A:4A:81:11:58:D7:64:4B:61:DD:A1:A7:67:39:A3:7B:59:13:29:58`), saved password in macOS Login Keychain (`android-cicd:com.happypuppy.mathx_ray` / `upload`), configured git-ignored `keystore.properties`, backed up to Dropbox & LastPass (`Android upload key: Math X-Ray`), and built/verified signed `1.0.0 (1)` AAB (`~/.local/share/android-cicd/artifacts/com.happypuppy.mathx_ray/1/app-release.aab`).
 - [x] **Store Listing & Graphics:**
-  - Updated [docs/play-store-listing.md](play-store-listing.md) (accurate Wave 2 features & button labels, `HappyPuppyApps`, live Privacy Policy URL, Kids & Families `6–8`/`9–12`/`13+`).
-  - Rolled out **Glossy Base-Ten Math Magnifier** across adaptive launcher mipmaps, monochrome icon, splash icon, `512×512` store icon (`docs/store-assets/icon_512.png`), `1024×500` feature graphic (`docs/store-assets/feature_graphic_1024x500.png`), 6 phone screenshots + 2 tablet screenshots from `Pixel_10`, and rebuilt signed `1.0.0 (1)` AAB (`4.53 MB`).
-- [ ] **First Manual Internal Upload + Local Rex Release:**
-  - Upload first signed `app-release.aab` (`1.0.0`, `versionCode 1`) manually to `internal` and choose **Google-generated Play App Signing key**.
-  - Smoke test via Play Internal opt-in, then ship/promote to Production via `/Users/guy/dev/android/cicd` local Rex pipeline and update `cicd/app-state.md` + `cicd/release-log.md`.
+  - Updated [docs/play-store-listing.md](play-store-listing.md) and added [docs/store-assets/store_listing.md](store-assets/store_listing.md) for `play-store-sync.py validate mathxray`.
+  - Rolled out **Glossy Base-Ten Math Magnifier** across adaptive launcher mipmaps, monochrome icon, splash icon, `512x512` store icon (`docs/store-assets/icon_512.png`), `1024x500` feature graphic (`docs/store-assets/feature_graphic_1024x500.png`), 6 phone screenshots + 2 tablet screenshots from `Pixel_10`, and rebuilt signed `1.0.0 (1)` AAB (`4.53 MB`).
+- [x] **First Manual Production Upload & Submission (2026-11-28):**
+  - Uploaded signed `app-release.aab` (`1.0.0`, `versionCode 1`) manually to **Production** with **Google-generated Play App Signing key** (`0` errors, 177 countries + Rest of World, 100% rollout, Managed publishing off), submitted all 11 changes for Google Play review, and updated `cicd/app-state.md`. Future releases can use `/Users/guy/dev/android/cicd` local Rex/GPP pipeline directly.
