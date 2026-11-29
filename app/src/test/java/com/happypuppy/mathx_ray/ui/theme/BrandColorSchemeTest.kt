@@ -1,6 +1,7 @@
 package com.happypuppy.mathx_ray.ui.theme
 
 import androidx.compose.material3.ColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
@@ -138,6 +139,8 @@ class BrandColorSchemeTest {
 
     @Test fun `typography defines custom fonts, explicit line heights, tracking, and weights`() {
         val uiStyles = listOf(
+            "displayLarge" to Typography.displayLarge,
+            "displayMedium" to Typography.displayMedium,
             "displaySmall" to Typography.displaySmall,
             "headlineLarge" to Typography.headlineLarge,
             "headlineMedium" to Typography.headlineMedium,
@@ -155,6 +158,7 @@ class BrandColorSchemeTest {
         uiStyles.forEach { (name, style) ->
             assertEquals("$name should use NunitoFontFamily", NunitoFontFamily, style.fontFamily)
             assertNotEquals("$name should not use FontFamily.Default", FontFamily.Default, style.fontFamily)
+            assertEquals("$name must leave color unspecified", Color.Unspecified, style.color)
             assertTrue("$name must define lineHeight in sp", style.lineHeight.isSp)
             assertTrue("$name must define letterSpacing in sp", style.letterSpacing.isSp)
             assertTrue(
