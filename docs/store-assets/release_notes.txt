@@ -1,0 +1,4 @@
+Initial release of Math X-Ray:
+- Visual step-by-step 1-, 2-, and 3-digit addition and subtraction with tactile base-ten blocks
+- Synced X-Ray column spotlight, Step Back, progress dots, and Challenges picker (incl. Across Zero)
+- Synthesized classroom sound effects, Light/Dark/System themes, and 100% offline, ad-free privacy
