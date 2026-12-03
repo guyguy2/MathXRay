@@ -24,12 +24,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.happypuppy.mathx_ray.domain.ColorPalette
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.MathSticker
 import com.happypuppy.mathx_ray.domain.ParentGateChallenge
 import com.happypuppy.mathx_ray.domain.ThemeMode
 import com.happypuppy.mathx_ray.ui.components.AdditionChallengeSheet
+import com.happypuppy.mathx_ray.ui.components.StickerTrayDialog
 import com.happypuppy.mathx_ray.ui.components.SubtractionChallengeSheet
+import com.happypuppy.mathx_ray.ui.screens.AboutScreen
 import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
+import com.happypuppy.mathx_ray.ui.screens.ParentGateDestination
 import com.happypuppy.mathx_ray.ui.screens.ParentGateDialog
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
 import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
@@ -45,7 +50,7 @@ import org.junit.runner.RunWith
 
 /**
  * Permanent Compose Accessibility Test Framework (ATF) suite covering every
- * Math X-Ray screen, challenge sheet window, and Light/Dark theme with zero allow-list.
+ * Math X-Ray screen, dialog, color palette, quiz state, and Light/Dark theme with zero allow-list.
  */
 @RunWith(AndroidJUnit4::class)
 class ScreenAccessibilityTest {
@@ -85,13 +90,11 @@ class ScreenAccessibilityTest {
             }
         }
 
-        // Light: Start, Warning/Regroup, Finish
         for (target in listOf(0, 1, 2, 4)) {
             rule.runOnIdle { step = target }
             checkAllWindows()
         }
 
-        // Dark + Across Zero (403 - 156)
         rule.runOnIdle {
             dark = true
             top = 403
@@ -140,7 +143,92 @@ class ScreenAccessibilityTest {
     }
 
     @Test
-    fun settingsScreen_lightAndDark_passesAccessibilityChecks() {
+    fun quizMode_subtractionAndAddition_passAccessibilityChecks() {
+        var showAddition by mutableStateOf(false)
+        var step by mutableIntStateOf(1)
+
+        rule.setContent {
+            MathXRayTheme(darkTheme = false, dynamicColor = false) {
+                if (!showAddition) {
+                    SubtractionScreen(
+                        wide = false,
+                        topInput = 423,
+                        bottomInput = 156,
+                        digitRange = DigitRange.Three,
+                        step = step,
+                        onStepChange = { step = it },
+                        onTopChange = {},
+                        onBottomChange = {},
+                        quizMode = true,
+                    )
+                } else {
+                    AdditionScreen(
+                        wide = false,
+                        topInput = 256,
+                        bottomInput = 378,
+                        digitRange = DigitRange.Three,
+                        step = step,
+                        onStepChange = { step = it },
+                        onTopChange = {},
+                        onBottomChange = {},
+                        quizMode = true,
+                    )
+                }
+            }
+        }
+
+        // Regroup prompt + wrong answer hint
+        rule.onNodeWithText("Plenty Here!").performClick()
+        rule.onNodeWithText("Look at the X-Ray blocks and try again!").assertIsDisplayed()
+        checkAllWindows()
+
+        // Numeric prompt + Show X-Ray reveal
+        rule.runOnIdle { step = 2 }
+        rule.onNodeWithText("Show X-Ray").assertIsDisplayed()
+        checkAllWindows()
+
+        // Addition quiz prompt
+        rule.runOnIdle {
+            showAddition = true
+            step = 1
+        }
+        rule.onNodeWithText("Show X-Ray").assertIsDisplayed()
+        checkAllWindows()
+    }
+
+    @Test
+    fun allColorPalettes_lightAndDark_passAccessibilityChecks() {
+        var palette by mutableStateOf(ColorPalette.Playroom)
+        var dark by mutableStateOf(false)
+
+        rule.setContent {
+            MathXRayTheme(darkTheme = dark, dynamicColor = false, colorPalette = palette) {
+                SubtractionScreen(
+                    wide = false,
+                    topInput = 423,
+                    bottomInput = 156,
+                    digitRange = DigitRange.Three,
+                    step = 2,
+                    onStepChange = {},
+                    onTopChange = {},
+                    onBottomChange = {},
+                )
+            }
+        }
+
+        for (p in ColorPalette.entries) {
+            for (d in listOf(false, true)) {
+                rule.runOnIdle {
+                    palette = p
+                    dark = d
+                }
+                checkAllWindows()
+            }
+        }
+    }
+
+    @Test
+    fun settingsScreen_lightAndDark_andRateMeParentGate_passAccessibilityChecks() {
         var dark by mutableStateOf(false)
 
         rule.setContent {
@@ -162,9 +250,52 @@ class ScreenAccessibilityTest {
         rule.runOnIdle { dark = true }
         checkAllWindows()
 
-        // Tapping Privacy Policy opens the parent-safe gate dialog and passes ATF.
-        rule.onNodeWithText("Read full Privacy Policy").performScrollTo().performClick()
+        rule.onNodeWithText("Rate on Google Play").performScrollTo().performClick()
         rule.onNodeWithText("Parents & Guardians").assertIsDisplayed()
+        checkAllWindows()
+    }
+
+    @Test
+    fun aboutScreen_lightDark_licensesAndParentGates_passAccessibilityChecks() {
+        var dark by mutableStateOf(false)
+
+        rule.setContent {
+            MathXRayTheme(darkTheme = dark, dynamicColor = false) {
+                AboutScreen(onNavigateBack = {})
+            }
+        }
+
+        checkAllWindows()
+        rule.runOnIdle { dark = true }
+        checkAllWindows()
+
+        rule.onNodeWithText("Privacy Policy").performScrollTo().performClick()
+        rule.onNodeWithText("Parents & Guardians").assertIsDisplayed()
+        checkAllWindows()
+        rule.onNodeWithText("Cancel").performClick()
+
+        rule.onNodeWithText("Rate on Google Play").performScrollTo().performClick()
+        rule.onNodeWithText("Parents & Guardians").assertIsDisplayed()
+        checkAllWindows()
+        rule.onNodeWithText("Cancel").performClick()
+
+        rule.onNodeWithText("Open-source licenses").performScrollTo().performClick()
+        rule.onNodeWithText("Close").assertIsDisplayed()
+        checkAllWindows()
+    }
+
+    @Test
+    fun stickerTrayDialog_passesAccessibilityChecks() {
+        rule.setContent {
+            MathXRayTheme(darkTheme = false, dynamicColor = false) {
+                StickerTrayDialog(
+                    unlockedIds = setOf(MathSticker.FirstSpark.id, MathSticker.ZeroHero.id),
+                    solvedCount = 4,
+                    onDismiss = {},
+                )
+            }
+        }
+        rule.onNodeWithText("Buddy Sticker Album").assertIsDisplayed()
         checkAllWindows()
     }
 
@@ -176,6 +307,7 @@ class ScreenAccessibilityTest {
                 ParentGateDialog(
                     onPassed = { passed++ },
                     onDismiss = {},
+                    destination = ParentGateDestination.PlayStore,
                     initialChallenge = ParentGateChallenge(left = 7, right = 8, choices = listOf(54, 56, 64)),
                 )
             }
@@ -309,7 +441,7 @@ class AdaptiveScreenAccessibilityTest {
             }
         }
         rule.waitForIdle()
-        val cardBounds = rule.onNodeWithText("APPEARANCE").getUnclippedBoundsInRoot()
+        val cardBounds = rule.onNodeWithText("Appearance").getUnclippedBoundsInRoot()
         val cardWidth = cardBounds.right - cardBounds.left
         assertTrue("Settings content width ($cardWidth) must stay <= 840.dp", cardWidth <= 840.dp)
         rule.onAllNodes(isRoot()).tryPerformAccessibilityChecks()

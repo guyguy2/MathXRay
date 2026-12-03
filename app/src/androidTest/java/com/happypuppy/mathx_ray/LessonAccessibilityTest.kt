@@ -202,7 +202,7 @@ class LessonAccessibilityTest {
             }
         }
 
-        rule.onNodeWithText("APPEARANCE").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        rule.onNodeWithText("Appearance").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         rule.onNodeWithText("Dynamic color (Material You)").assertIsOn().performClick().assertIsOff()
         rule.onNodeWithText("Sound effects").assertIsOn().performClick().assertIsOff()
         rule.onNodeWithContentDescription("Theme")

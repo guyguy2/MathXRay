@@ -21,3 +21,26 @@ enum class DigitRange(val max: Int, val min: Int, val token: String) {
             entries.firstOrNull { it.token == token } ?: Three
     }
 }
+
+enum class ColorPalette(val token: String) {
+    Playroom("playroom"),
+    XRayLab("xray_lab"),
+    SunnyStudio("sunny_studio"),
+    Ocean("ocean");
+
+    companion object {
+        fun fromToken(token: String?): ColorPalette =
+            entries.firstOrNull { it.token == token } ?: Playroom
+    }
+}
+
+enum class SoundPack(val token: String) {
+    Marimba("marimba"),
+    Arcade("arcade"),
+    ToyPop("toy_pop");
+
+    companion object {
+        fun fromToken(token: String?): SoundPack =
+            entries.firstOrNull { it.token == token } ?: Marimba
+    }
+}

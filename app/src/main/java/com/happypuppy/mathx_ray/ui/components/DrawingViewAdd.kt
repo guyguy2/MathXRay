@@ -51,11 +51,25 @@ fun DrawingViewAdd(
 
     val description = drawingDescription(state.drawingSummary(digitRange))
     val spotlight = stage?.activeColumns(state) ?: ActiveColumns()
+    val effectStyle = when (stage) {
+        null, AdditionStage.Start -> XRayEffectStyle.None
+        AdditionStage.AddOnes -> if (state.carryOnes > 0) XRayEffectStyle.Carry else XRayEffectStyle.Scan
+        AdditionStage.AddTens -> if (state.carryTens > 0) XRayEffectStyle.Carry else XRayEffectStyle.Scan
+        AdditionStage.AddHundreds -> if (state.carryHundreds > 0) XRayEffectStyle.Carry else XRayEffectStyle.Scan
+        AdditionStage.Finish -> XRayEffectStyle.Scan
+    }
 
-    ProofDrawing(description, minBoardHeight = 200.dp, modifier = modifier) {
+    ProofDrawing(
+        description = description,
+        minBoardHeight = 128.dp,
+        modifier = modifier,
+        effectTrigger = stage,
+        effectStyle = effectStyle,
+    ) {
         if (carriedToThousands > 0) {
             ProofPlace(
                 label = stringResource(R.string.label_place_thousands),
+                place = MathPlace.Thousands,
                 spotlight = spotlight.levelFor(MathPlace.Thousands),
             ) {
                 ThousandsCol(carriedToThousands)
@@ -64,6 +78,7 @@ fun DrawingViewAdd(
         if (showHundreds) {
             ProofPlace(
                 label = stringResource(R.string.label_place_hundreds),
+                place = MathPlace.Hundreds,
                 spotlight = spotlight.levelFor(MathPlace.Hundreds),
             ) {
                 HundredsCol(a.hundreds, b.hundreds, carriedToHundreds)
@@ -72,6 +87,7 @@ fun DrawingViewAdd(
         if (showTens) {
             ProofPlace(
                 label = stringResource(R.string.label_place_tens),
+                place = MathPlace.Tens,
                 spotlight = spotlight.levelFor(MathPlace.Tens),
             ) {
                 TensCol(a.tens, b.tens, carriedToTens)
@@ -79,6 +95,7 @@ fun DrawingViewAdd(
         }
         ProofPlace(
             label = stringResource(R.string.label_place_ones),
+            place = MathPlace.Ones,
             spotlight = spotlight.levelFor(MathPlace.Ones),
         ) {
             OnesCol(a.ones, b.ones)
@@ -130,6 +147,7 @@ private fun OnesCol(topCount: Int, bottomCount: Int) {
 private fun TensCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
     val colors = LocalExtendedColors.current
     val regular = topCount + bottomCount
+    val stickHeight = if (regular > 10) 32.dp else 38.dp
     val exitTransition = if (LocalReducedMotion.current) ExitTransition.None else fadeOut()
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
         val rows = (regular + 4) / 5
@@ -141,7 +159,7 @@ private fun TensCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
                     val isFromBottom = i >= topCount
                     TactileTenStick(
                         colors = colors.tens,
-                        height = 40.dp,
+                        height = stickHeight,
                         width = 6.dp,
                         alpha = if (isFromBottom) 0.58f else 1f,
                     )
@@ -157,7 +175,7 @@ private fun TensCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
                 for (i in 0 until carriedIn) {
                     TactileTenStick(
                         colors = colors.tens,
-                        height = 40.dp,
+                        height = stickHeight,
                         width = 6.dp,
                         outlineColor = colors.carriedOutline,
                         outlineWidth = 1.5.dp,
@@ -172,18 +190,28 @@ private fun TensCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
 private fun HundredsCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
     val colors = LocalExtendedColors.current
     val regular = topCount + bottomCount
+    val columns = when {
+        regular > 8 -> 5
+        regular > 4 -> 3
+        else -> 2
+    }
+    val blockSize = when {
+        regular > 8 -> 14.dp
+        regular > 4 -> 18.dp
+        else -> 22.dp
+    }
     val exitTransition = if (LocalReducedMotion.current) ExitTransition.None else fadeOut()
     Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        val rows = (regular + 1) / 2
+        val rows = (regular + columns - 1) / columns
         for (r in 0 until rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (c in 0 until 2) {
-                    val i = r * 2 + c
+                for (c in 0 until columns) {
+                    val i = r * columns + c
                     if (i >= regular) break
                     val isFromBottom = i >= topCount
                     TactileHundredFlat(
                         colors = colors.hundreds,
-                        size = 22.dp,
+                        size = blockSize,
                         alpha = if (isFromBottom) 0.58f else 1f,
                     )
                 }
@@ -198,7 +226,7 @@ private fun HundredsCol(topCount: Int, bottomCount: Int, carriedIn: Int) {
                 for (i in 0 until carriedIn) {
                     TactileHundredFlat(
                         colors = colors.hundreds,
-                        size = 22.dp,
+                        size = blockSize,
                         outlineColor = colors.carriedOutline,
                         outlineWidth = 1.6.dp,
                     )

@@ -1,12 +1,20 @@
 package com.happypuppy.mathx_ray.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -15,8 +23,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
+import com.happypuppy.mathx_ray.domain.MathPlace
 import com.happypuppy.mathx_ray.ui.theme.LocalExtendedColors
 import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.PieceColors
@@ -32,9 +46,49 @@ private fun rememberStrikeProgress(active: Boolean): Float {
     return progress
 }
 
+@Composable
+private fun Modifier.tactileBlockBounce(place: MathPlace): Modifier {
+    val soundPlayer = LocalSoundPlayer.current
+    val haptics = LocalHapticFeedback.current
+    val reducedMotion = LocalReducedMotion.current
+    var tapCount by remember { mutableIntStateOf(0) }
+    val scale = remember { Animatable(1f) }
+
+    LaunchedEffect(tapCount, reducedMotion) {
+        if (tapCount == 0 || reducedMotion) {
+            scale.snapTo(1f)
+            return@LaunchedEffect
+        }
+        scale.snapTo(0.80f)
+        scale.animateTo(
+            targetValue = 1.16f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessHigh),
+        )
+        scale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        )
+    }
+
+    return this
+        .pointerInput(place) {
+            detectTapGestures(
+                onTap = {
+                    tapCount++
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    soundPlayer.playBlockTap(place)
+                },
+            )
+        }
+        .graphicsLayer {
+            scaleX = scale.value
+            scaleY = scale.value
+        }
+}
+
 /**
  * Tactile 10x10 hundred-flat drawn with Canvas grid lines, subtle specular bevel,
- * and animated cross-out or trade slash strokes.
+ * animated cross-out or trade slash strokes, and playful tap bounce.
  */
 @Composable
 internal fun TactileHundredFlat(
@@ -51,12 +105,15 @@ internal fun TactileHundredFlat(
     val crossProgress = rememberStrikeProgress(isSubtracted)
     val tradeProgress = rememberStrikeProgress(isTraded)
 
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .tactileBlockBounce(MathPlace.Hundreds),
+    ) {
         val corner = CornerRadius(3.dp.toPx(), 3.dp.toPx())
         val inset = outlineWidth.toPx() / 2f
         val innerSize = Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
 
-        // Base fill (exact colors.fill when alpha == 1f)
         drawRoundRect(
             color = colors.fill.copy(alpha = alpha),
             topLeft = Offset(inset, inset),
@@ -64,7 +121,6 @@ internal fun TactileHundredFlat(
             cornerRadius = corner,
         )
 
-        // Tactile 10x10 grid lines (subtle inner etching with a slightly clearer 5x5 center cross)
         val stepX = innerSize.width / 10f
         val stepY = innerSize.height / 10f
         for (i in 1 until 10) {
@@ -86,16 +142,14 @@ internal fun TactileHundredFlat(
             )
         }
 
-        // Subtle top bevel highlight
         drawLine(
-            color = Color.White.copy(alpha = 0.24f * alpha),
+            color = Color.White.copy(alpha = 0.28f * alpha),
             start = Offset(inset + 2.dp.toPx(), inset + 1.dp.toPx()),
             end = Offset(this.size.width - inset - 2.dp.toPx(), inset + 1.dp.toPx()),
             strokeWidth = 1.dp.toPx(),
             cap = StrokeCap.Round,
         )
 
-        // Crisp perimeter outline
         drawRoundRect(
             color = outlineColor.copy(alpha = alpha),
             topLeft = Offset(inset, inset),
@@ -104,7 +158,6 @@ internal fun TactileHundredFlat(
             style = Stroke(width = outlineWidth.toPx()),
         )
 
-        // Animated subtraction X cross
         if (crossProgress > 0f) {
             val pad = this.size.width * 0.20f
             val stroke = 2.4.dp.toPx()
@@ -131,7 +184,6 @@ internal fun TactileHundredFlat(
             }
         }
 
-        // Animated trade slash
         if (tradeProgress > 0f) {
             val pad = this.size.width * 0.14f
             drawLine(
@@ -149,7 +201,7 @@ internal fun TactileHundredFlat(
 }
 
 /**
- * Tactile 10-segment rod with 9 etched horizontal notches and animated strike slash.
+ * Tactile 10-segment rod with 9 etched horizontal notches, animated strike slash, and tap bounce.
  */
 @Composable
 internal fun TactileTenStick(
@@ -165,7 +217,11 @@ internal fun TactileTenStick(
     val strikeColor = LocalExtendedColors.current.pieceStrike
     val strikeProgress = rememberStrikeProgress(struck)
 
-    Canvas(modifier = modifier.size(width = width, height = height)) {
+    Canvas(
+        modifier = modifier
+            .size(width = width, height = height)
+            .tactileBlockBounce(MathPlace.Tens),
+    ) {
         val corner = CornerRadius(2.dp.toPx(), 2.dp.toPx())
         val inset = outlineWidth.toPx() / 2f
         val innerSize = Size(this.size.width - inset * 2f, this.size.height - inset * 2f)
@@ -177,16 +233,14 @@ internal fun TactileTenStick(
             cornerRadius = corner,
         )
 
-        // Left specular sheen
         drawLine(
-            color = Color.White.copy(alpha = 0.26f * alpha),
+            color = Color.White.copy(alpha = 0.28f * alpha),
             start = Offset(inset + 1.dp.toPx(), inset + 1.5.dp.toPx()),
             end = Offset(inset + 1.dp.toPx(), this.size.height - inset - 1.5.dp.toPx()),
             strokeWidth = 0.9.dp.toPx(),
             cap = StrokeCap.Round,
         )
 
-        // 9 horizontal segment notches dividing the stick into 10 equal units
         val segH = innerSize.height / 10f
         for (i in 1 until 10) {
             val y = inset + segH * i
@@ -222,7 +276,7 @@ internal fun TactileTenStick(
 }
 
 /**
- * Tactile glossy ones-dot bead with subtle specular highlight and animated strike slash.
+ * Tactile glossy ones-dot bead with specular highlight, animated strike slash, and tap bounce.
  */
 @Composable
 internal fun TactileOneDot(
@@ -235,7 +289,11 @@ internal fun TactileOneDot(
     val strikeColor = LocalExtendedColors.current.pieceStrike
     val strikeProgress = rememberStrikeProgress(struck)
 
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .tactileBlockBounce(MathPlace.Ones),
+    ) {
         val strokePx = 1.dp.toPx()
         val radius = (this.size.minDimension - strokePx) / 2f
         val center = Offset(this.size.width / 2f, this.size.height / 2f)
@@ -246,9 +304,8 @@ internal fun TactileOneDot(
             center = center,
         )
 
-        // Glossy top-left bead highlight
         drawCircle(
-            color = Color.White.copy(alpha = 0.38f * alpha),
+            color = Color.White.copy(alpha = 0.42f * alpha),
             radius = radius * 0.30f,
             center = Offset(center.x - radius * 0.28f, center.y - radius * 0.28f),
         )
@@ -285,14 +342,17 @@ internal fun TactileThousandCube(
     modifier: Modifier = Modifier,
     size: Dp = 30.dp,
 ) {
-    Canvas(modifier = modifier.size(size)) {
+    Canvas(
+        modifier = modifier
+            .size(size)
+            .tactileBlockBounce(MathPlace.Thousands),
+    ) {
         val w = this.size.width
         val h = this.size.height
         val depth = w * 0.22f
         val faceSize = w - depth
         val strokePx = 1.3.dp.toPx()
 
-        // Top face (lighter bevel)
         val topFace = Path().apply {
             moveTo(0f, depth)
             lineTo(depth, 0f)
@@ -303,7 +363,6 @@ internal fun TactileThousandCube(
         drawPath(topFace, color = colors.fill.copy(alpha = 0.78f))
         drawPath(topFace, color = colors.outline, style = Stroke(width = strokePx))
 
-        // Right face (deeper shade)
         val rightFace = Path().apply {
             moveTo(faceSize, depth)
             lineTo(w, 0f)
@@ -314,7 +373,6 @@ internal fun TactileThousandCube(
         drawPath(rightFace, color = colors.outline.copy(alpha = 0.55f))
         drawPath(rightFace, color = colors.outline, style = Stroke(width = strokePx))
 
-        // Front face with subtle 4x4 grid
         val frontTopLeft = Offset(0f, depth)
         val frontDim = Size(faceSize, faceSize)
         drawRect(color = colors.fill, topLeft = frontTopLeft, size = frontDim)

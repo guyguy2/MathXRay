@@ -53,11 +53,23 @@ fun DrawingView(
     val showTens = digitRange != DigitRange.One
     val description = drawingDescription(state.drawingSummary(stage, digitRange))
     val spotlight = stage.activeColumns(acrossZero = state.acrossZero)
+    val effectStyle = when (stage) {
+        Stage.Start -> XRayEffectStyle.None
+        Stage.UngroupOnes, Stage.UngroupHundredsForOnes, Stage.UngroupTens -> XRayEffectStyle.Regroup
+        else -> XRayEffectStyle.Scan
+    }
 
-    ProofDrawing(description, minBoardHeight = 160.dp, modifier = modifier) {
+    ProofDrawing(
+        description = description,
+        minBoardHeight = 124.dp,
+        modifier = modifier,
+        effectTrigger = stage,
+        effectStyle = effectStyle,
+    ) {
         if (showHundreds) {
             ProofPlace(
                 label = stringResource(R.string.label_place_hundreds),
+                place = MathPlace.Hundreds,
                 spotlight = spotlight.levelFor(MathPlace.Hundreds),
             ) {
                 HundredsGrid(t.hundreds, b.hundreds, state.ungroupedTens, state.showResult)
@@ -66,6 +78,7 @@ fun DrawingView(
         if (showTens) {
             ProofPlace(
                 label = stringResource(R.string.label_place_tens),
+                place = MathPlace.Tens,
                 spotlight = spotlight.levelFor(MathPlace.Tens),
             ) {
                 TensRow(state)
@@ -73,6 +86,7 @@ fun DrawingView(
         }
         ProofPlace(
             label = stringResource(R.string.label_place_ones),
+            place = MathPlace.Ones,
             spotlight = spotlight.levelFor(MathPlace.Ones),
         ) {
             OnesGrid(t.ones, b.ones, state.ungroupedOnes, stage)
@@ -121,18 +135,20 @@ private fun pieceCount(place: MathPlace, count: Int): String = pluralStringResou
 @Composable
 private fun HundredsGrid(total: Int, subtract: Int, tradedLast: Boolean, showResult: Boolean) {
     val colors = LocalExtendedColors.current
+    val columns = if (total > 6) 3 else 2
+    val blockSize = if (total > 6) 19.dp else 22.dp
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        val rows = (total + 1) / 2
+        val rows = (total + columns - 1) / columns
         for (r in 0 until rows) {
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                for (c in 0 until 2) {
-                    val i = r * 2 + c
+                for (c in 0 until columns) {
+                    val i = r * columns + c
                     if (i >= total) break
                     val isTraded = tradedLast && i == total - 1
                     val isSubtracted = showResult && i < subtract
                     TactileHundredFlat(
                         colors = colors.hundreds,
-                        size = 22.dp,
+                        size = blockSize,
                         isSubtracted = isSubtracted,
                         isTraded = isTraded,
                         alpha = if (isTraded) 0.35f else 1f,
@@ -171,7 +187,7 @@ private fun TensRow(state: SubtractionDisplayState) {
             val struck = state.isTenStickSubtracted(i) || state.isTenStickTraded(i)
             TactileTenStick(
                 colors = colors.tens,
-                height = 50.dp,
+                height = 46.dp,
                 width = 6.dp,
                 struck = struck,
                 alpha = if (struck) 0.35f else 1f,
@@ -187,7 +203,7 @@ private fun TensRow(state: SubtractionDisplayState) {
                     val struck = state.isBorrowedTenStickSubtracted(i) || state.isBorrowedTenStickTraded(i)
                     TactileTenStick(
                         colors = colors.borrowedTens,
-                        height = 42.dp,
+                        height = 38.dp,
                         width = 6.dp,
                         struck = struck,
                         alpha = if (struck) 0.35f else 1f,

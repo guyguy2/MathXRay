@@ -11,6 +11,8 @@
 
     <string name="action_randomize">Randomize</string>
     <string name="action_challenges">Challenges</string>
+    <string name="action_quiz_mode">Try It! Quiz mode</string>
+    <string name="action_stickers">Buddy Sticker Album</string>
 
     <string name="challenge_subtraction_title">Subtraction Challenges</string>
     <string name="challenge_addition_title">Addition Challenges</string>
@@ -38,6 +40,10 @@
     <string name="label_place_tens">TENS</string>
     <string name="label_place_ones">ONES</string>
     <string name="label_place_thousands">THOUSANDS</string>
+    <string name="place_abbr_thousands">Th</string>
+    <string name="place_abbr_hundreds">H</string>
+    <string name="place_abbr_tens">T</string>
+    <string name="place_abbr_ones">O</string>
 
     <!-- Arithmetic operands and digit labels use the same wording at every value. -->
     <string name="a11y_numerical_subtraction" tools:ignore="PluralsCandidate">Numerical view. %1$d minus %2$d.</string>
@@ -92,7 +98,40 @@
     <string name="lesson_finish_addition">Finish Addition</string>
     <string name="lesson_start_over">Start over</string>
     <string name="lesson_previous_step">Previous step</string>
+    <string name="lesson_read_aloud">Read step aloud</string>
     <string name="lesson_go_to_step">Go to step %1$d of %2$d</string>
+    <string name="quiz_prompt_regroup">Do we need to go next door for the %1$s?</string>
+    <string name="quiz_prompt_subtract_digit">What is %1$d &#8722; %2$d?</string>
+    <string name="quiz_prompt_add_digit">What digit goes in the %1$s (%2$d + %3$d)?</string>
+    <string name="quiz_prompt_add_digit_carry">What digit goes in the %1$s (%2$d + %3$d + %4$d carried)?</string>
+    <string name="quiz_choice_go_next_door">Go Next Door!</string>
+    <string name="quiz_choice_plenty_here">Plenty Here!</string>
+    <string name="quiz_hint_try_again">Look at the X-Ray blocks and try again!</string>
+    <string name="quiz_reveal_xray">Show X-Ray</string>
+    <string name="quiz_mode_chip_label">Try It!</string>
+
+    <string name="stickers_title">Buddy Sticker Album</string>
+    <string name="stickers_progress">%1$d of %2$d stickers unlocked &#183; %3$d problems solved</string>
+    <string name="stickers_unlocked_toast">New sticker unlocked: %1$s!</string>
+    <string name="stickers_unlocked_label">Unlocked</string>
+    <string name="stickers_locked_label">Locked</string>
+    <string name="stickers_close">Done</string>
+    <string name="sticker_first_spark_title">First Spark</string>
+    <string name="sticker_first_spark_desc">Solve your first math problem</string>
+    <string name="sticker_regroup_rookie_title">Regroup Star</string>
+    <string name="sticker_regroup_rookie_desc">Solve a borrow or carry problem</string>
+    <string name="sticker_zero_hero_title">Zero Hero</string>
+    <string name="sticker_zero_hero_desc">Borrow across a zero in tens</string>
+    <string name="sticker_thousand_builder_title">Thousand Builder</string>
+    <string name="sticker_thousand_builder_desc">Reach 1,000+ in addition</string>
+    <string name="sticker_quiz_starter_title">Quiz Explorer</string>
+    <string name="sticker_quiz_starter_desc">Solve a problem in Try It! mode</string>
+    <string name="sticker_five_star_title">Five-Star Solver</string>
+    <string name="sticker_five_star_desc">Solve 5 math problems</string>
+    <string name="sticker_quiz_champ_title">Quiz Champ</string>
+    <string name="sticker_quiz_champ_desc">Solve 5 problems in Try It! mode</string>
+    <string name="sticker_ten_star_title">Math Master</string>
+    <string name="sticker_ten_star_desc">Solve 10 math problems</string>
     <string name="lesson_numbered_title">%1$d. %2$s</string>
     <string name="lesson_quoted_explanation">\"%1$s\"</string>
     <string name="lesson_step_count">%1$d/%2$d</string>
@@ -161,12 +200,36 @@
     <string name="lesson_add_finish">Read the answer from left to right: %1$d.</string>
 
     <string name="settings_section_appearance">Appearance</string>
-    <string name="settings_section_practice">Practice</string>
+    <string name="settings_section_practice">Practice &amp; Sound</string>
+    <string name="settings_section_support">Support &amp; About</string>
     <string name="settings_section_about">About</string>
     <string name="settings_label_theme">Theme</string>
+    <string name="settings_label_color_theme">Color theme</string>
+    <string name="palette_playroom">Playroom</string>
+    <string name="palette_xray_lab">X-Ray Lab</string>
+    <string name="palette_sunny_studio">Sunny Studio</string>
+    <string name="palette_ocean">Ocean</string>
     <string name="settings_label_dynamic_color">Dynamic color (Material You)</string>
     <string name="settings_label_number_range">Number range</string>
+    <string name="settings_label_quiz_mode">Try It! Quiz mode</string>
+    <string name="settings_quiz_mode_subtitle">Predict the next step before X-Ray reveals it</string>
     <string name="settings_label_sound_effects">Sound effects</string>
+    <string name="settings_label_sound_pack">Sound pack</string>
+    <string name="sound_pack_marimba">Marimba</string>
+    <string name="sound_pack_arcade">Arcade</string>
+    <string name="sound_pack_toy_pop">Toy Pop</string>
+    <string name="settings_rate_app">Rate on Google Play</string>
+    <string name="settings_rate_app_subtitle">Share a review on Google Play</string>
+    <string name="settings_about_row_title">About Math X-Ray</string>
+    <string name="about_title">About</string>
+    <string name="about_back">Back to Settings</string>
+    <string name="about_trust_badge">Offline-first &#183; Families safe</string>
+    <string name="about_privacy_policy">Privacy Policy</string>
+    <string name="about_rate_app">Rate on Google Play</string>
+    <string name="about_licenses_close">Close</string>
+    <string name="about_copyright">&#169; 2026 Happy Puppy Apps</string>
+    <string name="parent_gate_prompt_play_store">Ask a grown-up before opening Google Play. Solve to continue:</string>
+    <string name="parent_gate_store_unavailable">Google Play or a web browser is not available on this device.</string>
     <string name="settings_practice_help">Affects the Random button range and clamps the maximum value you can type.</string>
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_tagline">Visual subtraction and addition with proof drawings.</string>

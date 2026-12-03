@@ -16,12 +16,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Casino
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -49,22 +52,29 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.audio.AndroidLessonTtsSpeaker
 import com.happypuppy.mathx_ray.audio.AndroidSoundPlayer
 import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
+import com.happypuppy.mathx_ray.audio.LocalTtsSpeaker
 import com.happypuppy.mathx_ray.data.AppSettings
 import com.happypuppy.mathx_ray.data.SettingsRepository
+import com.happypuppy.mathx_ray.domain.MathSticker
 import com.happypuppy.mathx_ray.domain.ThemeMode
 import com.happypuppy.mathx_ray.domain.challengeAdditionProblem
 import com.happypuppy.mathx_ray.domain.challengeSubtractionProblem
+import com.happypuppy.mathx_ray.domain.evaluateNewStickers
 import com.happypuppy.mathx_ray.domain.fitAdditionToRange
 import com.happypuppy.mathx_ray.domain.fitSubtractionToRange
 import com.happypuppy.mathx_ray.domain.randomAdditionProblem
 import com.happypuppy.mathx_ray.domain.randomSubtractionProblem
 import com.happypuppy.mathx_ray.ui.components.AdditionChallengeSheet
+import com.happypuppy.mathx_ray.ui.components.StickerTrayDialog
 import com.happypuppy.mathx_ray.ui.components.SubtractionChallengeSheet
+import com.happypuppy.mathx_ray.ui.screens.AboutScreen
 import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
 import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
@@ -87,11 +97,6 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
     val context = LocalContext.current
     val settingsRepo = remember(context) { SettingsRepository(context.applicationContext) }
     val scope = rememberCoroutineScope()
-    // MainActivity passes the already-read first value as initialSettings, so normally this is
-    // non-null from the first frame and the saved theme applies immediately. It is null only if
-    // that read timed out or failed; then it stays null until DataStore emits, so the range-fit
-    // effect below does not run against the defaults and discard a restored problem before the
-    // persisted range is known.
     val loadedSettings by settingsRepo.settings.collectAsStateWithLifecycle(initialValue = initialSettings)
     val settings = loadedSettings ?: AppSettings()
 
@@ -99,16 +104,34 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
     val dynamicColor = settings.dynamicColor
     val digitRange = settings.digitRange
     val soundEffects = settings.soundEffects
+    val colorPalette = settings.colorPalette
+    val soundPack = settings.soundPack
+    val quizMode = settings.quizMode
     val wide = LocalConfiguration.current.screenWidthDp >= MEDIUM_WIDTH_DP
 
     val currentSoundEffects by rememberUpdatedState(soundEffects)
-    val soundPlayer = remember { AndroidSoundPlayer { currentSoundEffects } }
+    val currentSoundPack by rememberUpdatedState(soundPack)
+    val soundPlayer = remember {
+        AndroidSoundPlayer(
+            soundPackProvider = { currentSoundPack },
+            isEnabled = { currentSoundEffects },
+        )
+    }
     DisposableEffect(soundPlayer) {
         onDispose { soundPlayer.release() }
     }
 
+    val ttsSpeaker = remember(context) { AndroidLessonTtsSpeaker(context) }
+    DisposableEffect(ttsSpeaker) {
+        onDispose { ttsSpeaker.release() }
+    }
+
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showChallenges by rememberSaveable { mutableStateOf(false) }
+    var showStickers by rememberSaveable { mutableStateOf(false) }
+    var showAbout by rememberSaveable { mutableStateOf(false) }
+    var newlyUnlockedStickerId by rememberSaveable { mutableStateOf<String?>(null) }
+
     var subTopInput by rememberSaveable { mutableIntStateOf(423) }
     var subBottomInput by rememberSaveable { mutableIntStateOf(156) }
     var subStep by rememberSaveable { mutableIntStateOf(0) }
@@ -116,7 +139,13 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
     var addBottomInput by rememberSaveable { mutableIntStateOf(378) }
     var addStep by rememberSaveable { mutableIntStateOf(0) }
 
-    BackHandler(enabled = selectedTab != 0) { selectedTab = 0 }
+    BackHandler(enabled = showAbout || selectedTab != 0) {
+        if (showAbout) {
+            showAbout = false
+        } else {
+            selectedTab = 0
+        }
+    }
 
     val isDark = when (themeMode) {
         ThemeMode.System -> isSystemInDarkTheme()
@@ -124,10 +153,9 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
         ThemeMode.Dark -> true
     }
 
-    // Android uses the persisted app override before the next cold-start splash is drawn.
     LaunchedEffect(loadedSettings?.themeMode) {
         val nightMode = when (loadedSettings?.themeMode) {
-            ThemeMode.System -> UiModeManager.MODE_NIGHT_AUTO // Clears the app override.
+            ThemeMode.System -> UiModeManager.MODE_NIGHT_AUTO
             ThemeMode.Light -> UiModeManager.MODE_NIGHT_NO
             ThemeMode.Dark -> UiModeManager.MODE_NIGHT_YES
             null -> return@LaunchedEffect
@@ -153,14 +181,9 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
 
     val saveableStateHolder = rememberSaveableStateHolder()
 
-    val tabName = when (selectedTab) {
-        0 -> stringResource(R.string.tab_subtraction)
-        1 -> stringResource(R.string.tab_addition)
-        else -> stringResource(R.string.tab_settings)
-    }
-
     val onRandomize = remember(selectedTab, digitRange, soundPlayer) {
         {
+            newlyUnlockedStickerId = null
             when (selectedTab) {
                 0 -> {
                     val (t, b) = randomSubtractionProblem(digitRange)
@@ -181,139 +204,235 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
         }
     }
 
-    CompositionLocalProvider(LocalSoundPlayer provides soundPlayer) {
-        MathXRayTheme(darkTheme = isDark, dynamicColor = dynamicColor) {
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                containerColor = MaterialTheme.colorScheme.background,
-                contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout),
-                topBar = {
-                    if (!wide) {
-                        TopAppBar(
-                            title = {
-                                Text(
-                                    text = stringResource(
-                                        R.string.app_tab_title, stringResource(R.string.app_title), tabName,
-                                    ),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    maxLines = 1,
-                                )
-                            },
-                            actions = {
-                                if (selectedTab != 2) {
-                                    ChallengeButton { showChallenges = true }
-                                    RandomizeButton(onRandomize)
-                                }
-                            },
-                            colors = TopAppBarDefaults.topAppBarColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            ),
-                        )
-                    }
-                },
-                bottomBar = {
-                    if (!wide) {
-                        Column {
-                            HorizontalDivider(
-                                thickness = 1.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant,
+    val handleSolveCompleted = { hadRegroup: Boolean, hadAcrossZero: Boolean, reachedThousand: Boolean, wasQuiz: Boolean ->
+        val newSolved = settings.solvedCount + 1
+        val newQuizSolved = settings.quizSolvedCount + if (wasQuiz) 1 else 0
+        val newStickers = evaluateNewStickers(
+            currentUnlocked = settings.unlockedStickers,
+            newSolvedCount = newSolved,
+            newQuizSolvedCount = newQuizSolved,
+            hadRegroup = hadRegroup,
+            hadAcrossZero = hadAcrossZero,
+            reachedThousand = reachedThousand,
+            wasQuiz = wasQuiz,
+        )
+        newlyUnlockedStickerId = newStickers.firstOrNull()?.id
+        scope.writeSetting("solve progress") {
+            settingsRepo.recordSolvedProblem(
+                wasQuiz = wasQuiz,
+                newStickers = newStickers.map { it.id }.toSet(),
+            )
+        }
+    }
+
+    val newlyUnlockedSticker = newlyUnlockedStickerId?.let { MathSticker.fromId(it) }
+
+    CompositionLocalProvider(
+        LocalSoundPlayer provides soundPlayer,
+        LocalTtsSpeaker provides ttsSpeaker,
+    ) {
+        MathXRayTheme(
+            darkTheme = isDark,
+            dynamicColor = dynamicColor,
+            colorPalette = colorPalette,
+        ) {
+            if (showAbout && selectedTab == 2) {
+                AboutScreen(onNavigateBack = { showAbout = false })
+            } else {
+                Scaffold(
+                    modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.displayCutout),
+                    topBar = {
+                        if (!wide) {
+                            TopAppBar(
+                                title = {
+                                    Text(
+                                        text = if (selectedTab == 2) {
+                                            stringResource(
+                                                R.string.app_tab_title,
+                                                stringResource(R.string.app_title),
+                                                stringResource(R.string.tab_settings),
+                                            )
+                                        } else {
+                                            stringResource(R.string.app_title)
+                                        },
+                                        style = MaterialTheme.typography.titleMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                },
+                                actions = {
+                                    if (selectedTab != 2) {
+                                        QuizModeButton(
+                                            checked = quizMode,
+                                            onCheckedChange = { enabled ->
+                                                scope.writeSetting("quiz mode") { settingsRepo.setQuizMode(enabled) }
+                                            },
+                                        )
+                                        StickersButton { showStickers = true }
+                                        ChallengeButton { showChallenges = true }
+                                        RandomizeButton(onRandomize)
+                                    }
+                                },
+                                colors = TopAppBarDefaults.topAppBarColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                ),
                             )
-                            NavigationBar(
+                        }
+                    },
+                    bottomBar = {
+                        if (!wide) {
+                            Column {
+                                HorizontalDivider(
+                                    thickness = 1.dp,
+                                    color = MaterialTheme.colorScheme.outlineVariant,
+                                )
+                                NavigationBar(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                ) {
+                                    tabs.forEachIndexed { index, (icon, label) ->
+                                        NavigationBarItem(
+                                            selected = selectedTab == index,
+                                            onClick = {
+                                                selectedTab = index
+                                                if (index != 2) showAbout = false
+                                            },
+                                            icon = { Icon(icon, contentDescription = null) },
+                                            label = { Text(stringResource(label)) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                ) { outerPad ->
+                    Row(modifier = Modifier.fillMaxSize().padding(outerPad).consumeWindowInsets(outerPad)) {
+                        if (wide) {
+                            NavigationRail(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                                header = if (selectedTab != 2) {
+                                    {
+                                        Column {
+                                            QuizModeButton(
+                                                checked = quizMode,
+                                                onCheckedChange = { enabled ->
+                                                    scope.writeSetting("quiz mode") { settingsRepo.setQuizMode(enabled) }
+                                                },
+                                            )
+                                            StickersButton { showStickers = true }
+                                            ChallengeButton { showChallenges = true }
+                                            RandomizeButton(onRandomize)
+                                        }
+                                    }
+                                } else null,
                             ) {
                                 tabs.forEachIndexed { index, (icon, label) ->
-                                    NavigationBarItem(
+                                    NavigationRailItem(
                                         selected = selectedTab == index,
-                                        onClick = { selectedTab = index },
+                                        onClick = {
+                                            selectedTab = index
+                                            if (index != 2) showAbout = false
+                                        },
                                         icon = { Icon(icon, contentDescription = null) },
                                         label = { Text(stringResource(label)) },
                                     )
                                 }
                             }
                         }
-                    }
-                },
-            ) { outerPad ->
-                Row(modifier = Modifier.fillMaxSize().padding(outerPad).consumeWindowInsets(outerPad)) {
-                    if (wide) {
-                        NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            header = if (selectedTab != 2) {
-                                {
-                                    Column {
-                                        ChallengeButton { showChallenges = true }
-                                        RandomizeButton(onRandomize)
-                                    }
-                                }
-                            } else null,
-                        ) {
-                            tabs.forEachIndexed { index, (icon, label) ->
-                                NavigationRailItem(
-                                    selected = selectedTab == index,
-                                    onClick = { selectedTab = index },
-                                    icon = { Icon(icon, contentDescription = null) },
-                                    label = { Text(stringResource(label)) },
+                        saveableStateHolder.SaveableStateProvider(key = selectedTab) {
+                            when (selectedTab) {
+                                0 -> SubtractionScreen(
+                                    wide = wide,
+                                    topInput = subTopInput,
+                                    bottomInput = subBottomInput,
+                                    digitRange = digitRange,
+                                    step = subStep,
+                                    onStepChange = { subStep = it },
+                                    onTopChange = { newTop ->
+                                        val t = newTop.coerceIn(1, digitRange.max)
+                                        subTopInput = t
+                                        if (subBottomInput > t) subBottomInput = t
+                                        subStep = 0
+                                        newlyUnlockedStickerId = null
+                                    },
+                                    onBottomChange = { newBottom ->
+                                        subBottomInput = newBottom.coerceIn(0, subTopInput)
+                                        subStep = 0
+                                        newlyUnlockedStickerId = null
+                                    },
+                                    quizMode = quizMode,
+                                    newlyUnlockedSticker = newlyUnlockedSticker,
+                                    onSolveCompleted = { hadRegroup, hadAcrossZero, wasQuiz ->
+                                        handleSolveCompleted(hadRegroup, hadAcrossZero, false, wasQuiz)
+                                    },
+                                )
+                                1 -> AdditionScreen(
+                                    wide = wide,
+                                    topInput = addTopInput,
+                                    bottomInput = addBottomInput,
+                                    digitRange = digitRange,
+                                    step = addStep,
+                                    onStepChange = { addStep = it },
+                                    onTopChange = {
+                                        addTopInput = it.coerceIn(1, digitRange.max)
+                                        addStep = 0
+                                        newlyUnlockedStickerId = null
+                                    },
+                                    onBottomChange = {
+                                        addBottomInput = it.coerceIn(0, digitRange.max)
+                                        addStep = 0
+                                        newlyUnlockedStickerId = null
+                                    },
+                                    quizMode = quizMode,
+                                    newlyUnlockedSticker = newlyUnlockedSticker,
+                                    onSolveCompleted = { hadRegroup, reachedThousand, wasQuiz ->
+                                        handleSolveCompleted(hadRegroup, false, reachedThousand, wasQuiz)
+                                    },
+                                )
+                                else -> SettingsScreen(
+                                    themeMode = themeMode,
+                                    onThemeModeChange = { mode ->
+                                        scope.writeSetting("theme mode") { settingsRepo.setThemeMode(mode) }
+                                    },
+                                    dynamicColor = dynamicColor,
+                                    onDynamicColorChange = { enabled ->
+                                        scope.writeSetting("dynamic color") { settingsRepo.setDynamicColor(enabled) }
+                                    },
+                                    digitRange = digitRange,
+                                    onDigitRangeChange = { range ->
+                                        scope.writeSetting("digit range") { settingsRepo.setDigitRange(range) }
+                                    },
+                                    soundEffects = soundEffects,
+                                    onSoundEffectsChange = { enabled ->
+                                        scope.writeSetting("sound effects") { settingsRepo.setSoundEffects(enabled) }
+                                    },
+                                    colorPalette = colorPalette,
+                                    onColorPaletteChange = { palette ->
+                                        scope.writeSetting("color palette") { settingsRepo.setColorPalette(palette) }
+                                    },
+                                    soundPack = soundPack,
+                                    onSoundPackChange = { pack ->
+                                        scope.writeSetting("sound pack") { settingsRepo.setSoundPack(pack) }
+                                    },
+                                    quizMode = quizMode,
+                                    onQuizModeChange = { enabled ->
+                                        scope.writeSetting("quiz mode") { settingsRepo.setQuizMode(enabled) }
+                                    },
+                                    onOpenAbout = { showAbout = true },
                                 )
                             }
                         }
                     }
-                    saveableStateHolder.SaveableStateProvider(key = selectedTab) {
-                        when (selectedTab) {
-                            0 -> SubtractionScreen(
-                                wide = wide,
-                                topInput = subTopInput,
-                                bottomInput = subBottomInput,
-                                digitRange = digitRange,
-                                step = subStep,
-                                onStepChange = { subStep = it },
-                                onTopChange = { newTop ->
-                                    val t = newTop.coerceIn(1, digitRange.max)
-                                    subTopInput = t
-                                    if (subBottomInput > t) subBottomInput = t
-                                    subStep = 0
-                                },
-                                onBottomChange = { newBottom ->
-                                    subBottomInput = newBottom.coerceIn(0, subTopInput)
-                                    subStep = 0
-                                },
-                            )
-                            1 -> AdditionScreen(
-                                wide = wide,
-                                topInput = addTopInput,
-                                bottomInput = addBottomInput,
-                                digitRange = digitRange,
-                                step = addStep,
-                                onStepChange = { addStep = it },
-                                onTopChange = {
-                                    addTopInput = it.coerceIn(1, digitRange.max)
-                                    addStep = 0
-                                },
-                                onBottomChange = {
-                                    addBottomInput = it.coerceIn(0, digitRange.max)
-                                    addStep = 0
-                                },
-                            )
-                            else -> SettingsScreen(
-                                themeMode = themeMode,
-                                onThemeModeChange = { mode ->
-                                    scope.writeSetting("theme mode") { settingsRepo.setThemeMode(mode) }
-                                },
-                                dynamicColor = dynamicColor,
-                                onDynamicColorChange = { enabled ->
-                                    scope.writeSetting("dynamic color") { settingsRepo.setDynamicColor(enabled) }
-                                },
-                                digitRange = digitRange,
-                                onDigitRangeChange = { range ->
-                                    scope.writeSetting("digit range") { settingsRepo.setDigitRange(range) }
-                                },
-                                soundEffects = soundEffects,
-                                onSoundEffectsChange = { enabled ->
-                                    scope.writeSetting("sound effects") { settingsRepo.setSoundEffects(enabled) }
-                                },
-                            )
-                        }
-                    }
                 }
+            }
+
+            if (showStickers) {
+                StickerTrayDialog(
+                    unlockedIds = settings.unlockedStickers,
+                    solvedCount = settings.solvedCount,
+                    onDismiss = { showStickers = false },
+                )
             }
 
             if (showChallenges && selectedTab == 0) {
@@ -324,6 +443,7 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
                         subTopInput = t
                         subBottomInput = b
                         subStep = 0
+                        newlyUnlockedStickerId = null
                         showChallenges = false
                         soundPlayer.playStepPop(0)
                     },
@@ -337,6 +457,7 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
                         addTopInput = t
                         addBottomInput = b
                         addStep = 0
+                        newlyUnlockedStickerId = null
                         showChallenges = false
                         soundPlayer.playStepPop(0)
                     },
@@ -344,6 +465,27 @@ fun MathXRayApp(initialSettings: AppSettings? = null) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun QuizModeButton(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    IconToggleButton(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+    ) {
+        Icon(
+            Icons.Rounded.Psychology,
+            contentDescription = stringResource(R.string.action_quiz_mode),
+            tint = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun StickersButton(onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(Icons.Rounded.EmojiEvents, contentDescription = stringResource(R.string.action_stickers))
     }
 }
 

@@ -1,10 +1,12 @@
 package com.happypuppy.mathx_ray.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -17,6 +19,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,22 +28,35 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,10 +79,18 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
+import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
+import com.happypuppy.mathx_ray.audio.LocalTtsSpeaker
 import com.happypuppy.mathx_ray.domain.AdditionStep
 import com.happypuppy.mathx_ray.domain.LessonAction
+import com.happypuppy.mathx_ray.domain.MathPlace
+import com.happypuppy.mathx_ray.domain.MathSticker
+import com.happypuppy.mathx_ray.domain.QuizOptionLabel
+import com.happypuppy.mathx_ray.domain.QuizPrompt
+import com.happypuppy.mathx_ray.domain.QuizQuestion
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.StepKind
 import com.happypuppy.mathx_ray.domain.SubtractionStep
@@ -100,6 +125,46 @@ fun LessonPanel(
         onAdvance = onAdvance,
         onBack = onBack,
         onSelectStep = onSelectStep,
+        quizPrompt = null,
+        quizSolvedForStep = false,
+        onQuizSolved = null,
+        onQuizReveal = null,
+        newlyUnlockedSticker = null,
+        modifier = modifier,
+    )
+}
+
+@Composable
+internal fun LessonPanelWithQuiz(
+    step: SubtractionStep,
+    stepIndex: Int,
+    totalSteps: Int,
+    onAdvance: () -> Unit,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    onSelectStep: ((Int) -> Unit)? = null,
+    quizPrompt: QuizPrompt? = null,
+    quizSolvedForStep: Boolean = false,
+    onQuizSolved: (() -> Unit)? = null,
+    onQuizReveal: (() -> Unit)? = null,
+    newlyUnlockedSticker: MathSticker? = null,
+) {
+    LessonPanelImpl(
+        copy = step.instruction.localizedCopy(),
+        action = step.action,
+        kind = step.kind,
+        showWarning = step.stage == Stage.UngroupOnes,
+        warningText = stringResource(R.string.lesson_warn_more_on_floor),
+        stepIndex = stepIndex,
+        totalSteps = totalSteps,
+        onAdvance = onAdvance,
+        onBack = onBack,
+        onSelectStep = onSelectStep,
+        quizPrompt = quizPrompt,
+        quizSolvedForStep = quizSolvedForStep,
+        onQuizSolved = onQuizSolved,
+        onQuizReveal = onQuizReveal,
+        newlyUnlockedSticker = newlyUnlockedSticker,
         modifier = modifier,
     )
 }
@@ -125,9 +190,75 @@ fun LessonPanel(
         onAdvance = onAdvance,
         onBack = onBack,
         onSelectStep = onSelectStep,
+        quizPrompt = null,
+        quizSolvedForStep = false,
+        onQuizSolved = null,
+        onQuizReveal = null,
+        newlyUnlockedSticker = null,
         modifier = modifier,
     )
 }
+
+@Composable
+internal fun LessonPanelWithQuiz(
+    step: AdditionStep,
+    stepIndex: Int,
+    totalSteps: Int,
+    onAdvance: () -> Unit,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    onSelectStep: ((Int) -> Unit)? = null,
+    quizPrompt: QuizPrompt? = null,
+    quizSolvedForStep: Boolean = false,
+    onQuizSolved: (() -> Unit)? = null,
+    onQuizReveal: (() -> Unit)? = null,
+    newlyUnlockedSticker: MathSticker? = null,
+) {
+    LessonPanelImpl(
+        copy = step.instruction.localizedCopy(),
+        action = step.action,
+        kind = step.kind,
+        showWarning = false,
+        warningText = "",
+        stepIndex = stepIndex,
+        totalSteps = totalSteps,
+        onAdvance = onAdvance,
+        onBack = onBack,
+        onSelectStep = onSelectStep,
+        quizPrompt = quizPrompt,
+        quizSolvedForStep = quizSolvedForStep,
+        onQuizSolved = onQuizSolved,
+        onQuizReveal = onQuizReveal,
+        newlyUnlockedSticker = newlyUnlockedSticker,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun QuizQuestion.localizedPrompt(): String = when (this) {
+    is QuizQuestion.RegroupChoice -> stringResource(
+        R.string.quiz_prompt_regroup,
+        localizedPlaceLabel(place),
+    )
+    is QuizQuestion.ColumnResult -> when {
+        operation == com.happypuppy.mathx_ray.domain.MathOperation.Subtraction ->
+            stringResource(R.string.quiz_prompt_subtract_digit, available, operand)
+        carryIn > 0 ->
+            stringResource(R.string.quiz_prompt_add_digit_carry, localizedPlaceLabel(place), available, operand, carryIn)
+        else ->
+            stringResource(R.string.quiz_prompt_add_digit, localizedPlaceLabel(place), available, operand)
+    }
+}
+
+@Composable
+private fun localizedPlaceLabel(place: MathPlace): String = stringResource(
+    when (place) {
+        MathPlace.Ones -> R.string.a11y_place_ones
+        MathPlace.Tens -> R.string.a11y_place_tens
+        MathPlace.Hundreds -> R.string.a11y_place_hundreds
+        MathPlace.Thousands -> R.string.a11y_place_thousands
+    },
+)
 
 @Composable
 private fun LessonPanelImpl(
@@ -141,6 +272,11 @@ private fun LessonPanelImpl(
     onAdvance: () -> Unit,
     onBack: (() -> Unit)?,
     onSelectStep: ((Int) -> Unit)?,
+    quizPrompt: QuizPrompt?,
+    quizSolvedForStep: Boolean,
+    onQuizSolved: (() -> Unit)?,
+    onQuizReveal: (() -> Unit)?,
+    newlyUnlockedSticker: MathSticker?,
     modifier: Modifier,
 ) {
     val isFinish = kind == StepKind.Finish
@@ -148,20 +284,50 @@ private fun LessonPanelImpl(
     val reducedMotion = LocalReducedMotion.current
     val isLast = stepIndex == totalSteps - 1
     val haptics = LocalHapticFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
+    val ttsSpeaker = LocalTtsSpeaker.current
+
+    val quizActive = quizPrompt != null && !quizSolvedForStep
+    var wrongIds by remember(stepIndex, copy.title, quizPrompt) { mutableStateOf(emptySet<Int>()) }
+    var wrongShakePulse by remember(stepIndex, copy.title, quizPrompt) { mutableIntStateOf(0) }
+    val shakeOffset = remember { Animatable(0f) }
+
+    LaunchedEffect(wrongShakePulse, reducedMotion) {
+        if (wrongShakePulse == 0 || reducedMotion) {
+            shakeOffset.snapTo(0f)
+            return@LaunchedEffect
+        }
+        listOf(7f, -7f, 5f, -5f).forEach { target ->
+            shakeOffset.animateTo(target, animationSpec = tween(durationMillis = 40))
+        }
+        shakeOffset.animateTo(0f, animationSpec = spring(dampingRatio = 0.5f, stiffness = 900f))
+    }
+
+    val quizPromptText = quizPrompt?.question?.localizedPrompt()
+    val spokenText = if (quizActive && quizPromptText != null) {
+        quizPromptText
+    } else {
+        "${copy.title}. ${copy.explanation}"
+    }
+
+    DisposableEffect(stepIndex, copy.title) {
+        onDispose { ttsSpeaker.stop() }
+    }
+
     val progressDescription = stringResource(R.string.lesson_step_progress, stepIndex + 1, totalSteps)
     val onAdvanceWithHaptic = {
         haptics.performHapticFeedback(
-            if (isLast) HapticFeedbackType.Confirm else HapticFeedbackType.SegmentTick
+            if (isLast) HapticFeedbackType.Confirm else HapticFeedbackType.SegmentTick,
         )
         onAdvance()
     }
     val buttonContainer: Color = when (kind) {
-        StepKind.Regroup -> MaterialTheme.colorScheme.tertiary
-        else -> MaterialTheme.colorScheme.primary
+        StepKind.Regroup -> colors.tertiary
+        else -> colors.primary
     }
     val buttonContent: Color = when (kind) {
-        StepKind.Regroup -> MaterialTheme.colorScheme.onTertiary
-        else -> MaterialTheme.colorScheme.onPrimary
+        StepKind.Regroup -> colors.onTertiary
+        else -> colors.onPrimary
     }
     val advanceIcon: ImageVector = when (kind) {
         StepKind.Regroup -> Icons.Rounded.SwapHoriz
@@ -176,52 +342,89 @@ private fun LessonPanelImpl(
         elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Lesson),
         border = BorderStroke(1.dp, colors.outlineVariant),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
-            Column(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.fillMaxWidth().clip(cardShape)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.primary)
+                    .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.primary)
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.weight(1f),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f, fill = false),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    BuddyBadge(
+                        mood = buddyMoodFor(kind, showWarning, isHint = wrongIds.isNotEmpty()),
+                        size = 34.dp,
+                    )
+                    Icon(
+                        if (isFinish) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.HelpOutline,
+                        contentDescription = stringResource(if (isFinish) R.string.lesson_step_complete else R.string.lesson_step_in_progress),
+                        tint = if (isFinish) finishHeaderIconTint(colors) else colors.onPrimary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        stringResource(R.string.lesson_numbered_title, stepIndex + 1, copy.title),
+                        modifier = Modifier.semantics { heading() },
+                        style = LessonTitle,
+                        color = colors.onPrimary,
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    IconButton(
+                        onClick = { ttsSpeaker.speak(spokenText) },
+                        modifier = Modifier.size(48.dp),
                     ) {
-                        BuddyBadge(mood = buddyMoodFor(kind, showWarning))
                         Icon(
-                            if (isFinish) Icons.Rounded.CheckCircle else Icons.AutoMirrored.Rounded.HelpOutline,
-                            contentDescription = stringResource(if (isFinish) R.string.lesson_step_complete else R.string.lesson_step_in_progress),
-                            tint = if (isFinish) finishHeaderIconTint(colors) else colors.onPrimary,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Text(
-                            stringResource(R.string.lesson_numbered_title, stepIndex + 1, copy.title),
-                            modifier = Modifier.semantics { heading() },
-                            style = LessonTitle,
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            Icons.AutoMirrored.Rounded.VolumeUp,
+                            contentDescription = stringResource(R.string.lesson_read_aloud),
+                            tint = colors.onPrimary,
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                     Box(
                         modifier = Modifier
-                            .background(MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f), CircleShape)
+                            .background(colors.onPrimary.copy(alpha = 0.22f), CircleShape)
                             .padding(horizontal = 10.dp, vertical = 3.dp)
                             .semantics { hideFromAccessibility() },
                     ) {
                         Text(
                             stringResource(R.string.lesson_step_count, stepIndex + 1, totalSteps),
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onPrimary,
+                            color = colors.onPrimary,
                         )
                     }
                 }
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+            }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                if (quizActive && quizPromptText != null) {
+                    Text(
+                        text = quizPromptText,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = LessonInstruction.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onSurface,
+                        textAlign = TextAlign.Center,
+                    )
+                    if (wrongIds.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.quiz_hint_try_again),
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            style = LessonWarning,
+                            color = colors.tertiary,
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                } else {
                     AnimatedVisibility(
                         visible = showWarning,
                         enter = fadeIn(),
@@ -241,16 +444,16 @@ private fun LessonPanelImpl(
                         }
                         Row(
                             modifier = Modifier
-                                .padding(bottom = 4.dp)
+                                .padding(bottom = 2.dp)
                                 .graphicsLayer { translationY = bounceY }
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Icon(Icons.Rounded.Warning, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Warning, null, tint = colors.error, modifier = Modifier.size(16.dp))
                             Text(
                                 warningText,
-                                color = MaterialTheme.colorScheme.error,
+                                color = colors.error,
                                 style = LessonWarning,
                             )
                         }
@@ -259,17 +462,126 @@ private fun LessonPanelImpl(
                         stringResource(R.string.lesson_quoted_explanation, copy.explanation),
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                         style = LessonInstruction,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = colors.onSurface,
                         textAlign = TextAlign.Center,
                     )
+                    if (isFinish && newlyUnlockedSticker != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = colors.secondaryContainer,
+                            modifier = Modifier.padding(top = 2.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = colors.onSecondaryContainer,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Text(
+                                    text = stringResource(
+                                        R.string.stickers_unlocked_toast,
+                                        newlyUnlockedSticker.localizedTitle(),
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = colors.onSecondaryContainer,
+                                )
+                            }
+                        }
+                    }
                 }
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colors.surfaceContainerHigh)
-                        .padding(horizontal = 12.dp, vertical = if (onSelectStep != null) 4.dp else 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
+            }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surfaceContainerHigh)
+                    .padding(horizontal = 12.dp, vertical = if (onSelectStep != null) 4.dp else 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                val activeQuiz = quizPrompt?.takeIf { !quizSolvedForStep }
+                if (activeQuiz != null) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .offset { IntOffset(shakeOffset.value.dp.roundToPx(), 0) }
+                            .padding(vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    ) {
+                        for (option in activeQuiz.options) {
+                            val triedWrong = option.id in wrongIds
+                            val labelText = when {
+                                option.numericValue != null -> option.numericValue.toString()
+                                option.choiceLabel == QuizOptionLabel.GoNextDoor ->
+                                    stringResource(R.string.quiz_choice_go_next_door)
+                                else -> stringResource(R.string.quiz_choice_plenty_here)
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    if (option.isCorrect) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        soundPlayer.playQuizCorrect()
+                                        onQuizSolved?.invoke()
+                                    } else {
+                                        haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                                        soundPlayer.playQuizHint()
+                                        wrongIds = wrongIds + option.id
+                                        wrongShakePulse++
+                                    }
+                                },
+                                enabled = !triedWrong,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
+                            ) {
+                                Text(
+                                    text = labelText,
+                                    style = MaterialTheme.typography.titleMedium.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                )
+                            }
+                        }
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        if (onBack != null) {
+                            FilledTonalIconButton(
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                    onBack()
+                                },
+                                enabled = stepIndex > 0,
+                                modifier = Modifier.size(48.dp),
+                            ) {
+                                Icon(
+                                    Icons.AutoMirrored.Rounded.ArrowBack,
+                                    contentDescription = stringResource(R.string.lesson_previous_step),
+                                )
+                            }
+                        }
+                        TextButton(
+                            onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                onQuizReveal?.invoke()
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.Visibility,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 6.dp).size(18.dp),
+                            )
+                            Text(stringResource(R.string.quiz_reveal_xray))
+                        }
+                    }
+                } else {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -312,23 +624,18 @@ private fun LessonPanelImpl(
                             )
                         }
                     }
-                    if (onSelectStep != null && totalSteps > 1) {
-                        StepProgressDots(
-                            currentStep = stepIndex,
-                            totalSteps = totalSteps,
-                            onSelectStep = { target ->
-                                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                onSelectStep(target)
-                            },
-                        )
-                    }
+                }
+                if (onSelectStep != null && totalSteps > 1) {
+                    StepProgressDots(
+                        currentStep = stepIndex,
+                        totalSteps = totalSteps,
+                        onSelectStep = { target ->
+                            haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            onSelectStep(target)
+                        },
+                    )
                 }
             }
-            FinishConfetti(
-                active = isFinish,
-                burstKey = stepIndex,
-                modifier = Modifier.matchParentSize(),
-            )
         }
     }
 }

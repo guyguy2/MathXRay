@@ -16,11 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -54,6 +52,7 @@ import com.happypuppy.mathx_ray.domain.activeColumns
 import com.happypuppy.mathx_ray.domain.numericalSummary
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.BigDigit
+import com.happypuppy.mathx_ray.ui.theme.LocalExtendedColors
 import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
 import com.happypuppy.mathx_ray.ui.theme.MathOperator
@@ -69,6 +68,15 @@ internal fun EmptyDigitSlot() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f),
                 shape = CircleShape,
             ),
+    )
+}
+
+@Composable
+internal fun QuizQuestionDigitSlot() {
+    Text(
+        text = "?",
+        style = BigDigit,
+        color = MaterialTheme.colorScheme.tertiary,
     )
 }
 
@@ -92,8 +100,8 @@ internal fun DrawScope.drawColumnSpotlight(
     if (leftEdge < 0f) return
     val inset = 2.dp.toPx()
     val corner = CornerRadius(10.dp.toPx(), 10.dp.toPx())
-    val fillAlpha = (if (level == SpotlightLevel.Primary) 0.45f else 0.20f) * alphaMultiplier
-    val strokeAlpha = (if (level == SpotlightLevel.Primary) 0.55f else 0.26f) * alphaMultiplier
+    val fillAlpha = (if (level == SpotlightLevel.Primary) 0.16f else 0.07f) * alphaMultiplier
+    val strokeAlpha = (if (level == SpotlightLevel.Primary) 0.65f else 0.32f) * alphaMultiplier
     drawRoundRect(
         color = fillColor.copy(alpha = fillAlpha),
         topLeft = Offset(leftEdge + inset, 0f),
@@ -105,7 +113,7 @@ internal fun DrawScope.drawColumnSpotlight(
         topLeft = Offset(leftEdge + inset, 0f),
         size = Size(slotWidthPx - inset * 2f, size.height),
         cornerRadius = corner,
-        style = Stroke(width = 1.25.dp.toPx()),
+        style = Stroke(width = 1.4.dp.toPx()),
     )
 }
 
@@ -116,8 +124,7 @@ internal fun Modifier.numericalColumnSpotlight(
     places: List<MathPlace>,
 ): Modifier {
     val reducedMotion = LocalReducedMotion.current
-    val fillColor = MaterialTheme.colorScheme.primaryContainer
-    val borderColor = MaterialTheme.colorScheme.primary
+    val placeAccents = LocalExtendedColors.current.placeAccent
     val hasSpotlight = active.primary != null || active.secondary != null
     val spotlightAlpha by animateFloatAsState(
         targetValue = if (hasSpotlight) 1f else 0f,
@@ -127,13 +134,14 @@ internal fun Modifier.numericalColumnSpotlight(
     return drawBehind {
         val slotPx = slotWidth.toPx()
         for (place in places) {
+            val accent = placeAccents.forPlace(place)
             drawColumnSpotlight(
                 slotWidthPx = slotPx,
                 place = place,
                 level = active.levelFor(place),
                 alphaMultiplier = spotlightAlpha,
-                fillColor = fillColor,
-                borderColor = borderColor,
+                fillColor = accent,
+                borderColor = accent,
             )
         }
     }
@@ -146,6 +154,7 @@ fun NumericalView(
     topInput: Int,
     bottomInput: Int,
     modifier: Modifier = Modifier,
+    maskOnesResult: Boolean = false,
 ) {
     val t = state.top
     val b = state.bottom
@@ -153,6 +162,7 @@ fun NumericalView(
     val onBg = MaterialTheme.colorScheme.onSurface
     val primary = MaterialTheme.colorScheme.primary
     val carryColor = MaterialTheme.colorScheme.error
+    val placeAccent = LocalExtendedColors.current.placeAccent
     val description = numericalDescription(state.numericalSummary(stage))
     val spotlight = stage.activeColumns(acrossZero = state.acrossZero)
 
@@ -163,19 +173,23 @@ fun NumericalView(
         elevation = CardDefaults.cardElevation(defaultElevation = MathCardElevation.Numerical),
         border = BorderStroke(2.dp, MaterialTheme.colorScheme.primaryContainer),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
             Row(
                 modifier = Modifier.align(Alignment.TopStart),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(12.dp))
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .background(primary, CircleShape),
+                )
                 Text(stringResource(R.string.label_numerical_view), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(top = 18.dp)
+                    .padding(top = 16.dp)
                     .numericalColumnSpotlight(
                         slotWidth = slot,
                         active = spotlight,
@@ -187,18 +201,45 @@ fun NumericalView(
                     stage != Stage.UngroupOnes &&
                     stage != Stage.UngroupHundredsForOnes
                 Row(horizontalArrangement = Arrangement.End) {
-                    Slot(slot) { if (state.ungroupedTens) Text((t.hundreds - 1).toString(), style = SmallLabel, color = carryColor) }
-                    Slot(slot) {
+                    Slot(slot, 18.dp) {
+                        if (topInput >= 100) {
+                            Text(
+                                stringResource(R.string.place_abbr_hundreds),
+                                style = SmallLabel.copy(fontWeight = FontWeight.Bold),
+                                color = placeAccent.hundreds,
+                            )
+                        }
+                    }
+                    Slot(slot, 18.dp) {
+                        if (topInput >= 10) {
+                            Text(
+                                stringResource(R.string.place_abbr_tens),
+                                style = SmallLabel.copy(fontWeight = FontWeight.Bold),
+                                color = placeAccent.tens,
+                            )
+                        }
+                    }
+                    Slot(slot, 18.dp) {
+                        Text(
+                            stringResource(R.string.place_abbr_ones),
+                            style = SmallLabel.copy(fontWeight = FontWeight.Bold),
+                            color = placeAccent.ones,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.End) {
+                    Slot(slot, 20.dp) { if (state.ungroupedTens) Text((t.hundreds - 1).toString(), style = SmallLabel, color = carryColor) }
+                    Slot(slot, 20.dp) {
                         when {
                             state.acrossZero && state.ungroupedOnes -> Text("9", style = SmallLabel, color = carryColor)
                             !state.acrossZero && state.ungroupedTens -> Text((state.currentTens + 10).toString(), style = SmallLabel, color = carryColor)
                         }
                     }
-                    Slot(slot) {}
+                    Slot(slot, 20.dp) {}
                 }
                 Row(horizontalArrangement = Arrangement.End) {
-                    Slot(slot) {}
-                    Slot(slot) {
+                    Slot(slot, 20.dp) {}
+                    Slot(slot, 20.dp) {
                         when {
                             state.acrossZero && state.ungroupedTens -> {
                                 if (state.ungroupedOnes) {
@@ -216,16 +257,16 @@ fun NumericalView(
                             }
                         }
                     }
-                    Slot(slot) { if (state.ungroupedOnes) Text((t.ones + 10).toString(), style = SmallLabel, color = carryColor) }
+                    Slot(slot, 20.dp) { if (state.ungroupedOnes) Text((t.ones + 10).toString(), style = SmallLabel, color = carryColor) }
                 }
                 Row(horizontalArrangement = Arrangement.End) {
-                    Slot(slot, 52.dp) {
+                    Slot(slot, 44.dp) {
                         if (topInput >= 100) {
                             if (state.ungroupedTens) StrikeThroughText(t.hundreds.toString(), BigDigit, onBg)
                             else Text(t.hundreds.toString(), style = BigDigit, color = onBg)
                         }
                     }
-                    Slot(slot, 52.dp) {
+                    Slot(slot, 44.dp) {
                         if (topInput >= 10) {
                             if (state.ungroupedOnes || (state.acrossZero && state.ungroupedTens)) {
                                 StrikeThroughText(t.tens.toString(), BigDigit, onBg)
@@ -234,16 +275,16 @@ fun NumericalView(
                             }
                         }
                     }
-                    Slot(slot, 52.dp) {
+                    Slot(slot, 44.dp) {
                         if (state.ungroupedOnes) StrikeThroughText(t.ones.toString(), BigDigit, onBg)
                         else Text(t.ones.toString(), style = BigDigit, color = onBg)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.separator_subtract), style = MathOperator, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(end = 6.dp))
-                    Slot(slot, 52.dp) { if (bottomInput >= 100) Text(b.hundreds.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Slot(slot, 52.dp) { if (bottomInput >= 10) Text(b.tens.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    Slot(slot, 52.dp) { Text(b.ones.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Slot(slot, 44.dp) { if (bottomInput >= 100) Text(b.hundreds.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Slot(slot, 44.dp) { if (bottomInput >= 10) Text(b.tens.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    Slot(slot, 44.dp) { Text(b.ones.toString(), style = BigDigit, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
                 Box(
                     modifier = Modifier
@@ -254,25 +295,25 @@ fun NumericalView(
                 )
                 Row(horizontalArrangement = Arrangement.End, modifier = Modifier.padding(top = 4.dp, start = 22.dp)) {
                     val result = topInput - bottomInput
-                    Slot(slot, 52.dp) {
+                    Slot(slot, 44.dp) {
                         when {
                             result < 100 -> {}
-                            state.showResult -> Text(state.finalHundreds.toString(), style = BigDigit, color = primary)
+                            state.showResult -> Text(state.finalHundreds.toString(), style = BigDigit, color = placeAccent.hundreds)
                             else -> EmptyDigitSlot()
                         }
                     }
-                    Slot(slot, 52.dp) {
+                    Slot(slot, 44.dp) {
                         when {
                             result < 10 -> {}
-                            state.showResult -> Text(state.finalTens.toString(), style = BigDigit, color = primary)
+                            state.showResult -> Text(state.finalTens.toString(), style = BigDigit, color = placeAccent.tens)
                             else -> EmptyDigitSlot()
                         }
                     }
-                    Slot(slot, 52.dp) {
-                        if (onesSubtracted) {
-                            Text(state.finalOnes.toString(), style = BigDigit, color = primary)
-                        } else {
-                            EmptyDigitSlot()
+                    Slot(slot, 44.dp) {
+                        when {
+                            maskOnesResult && onesSubtracted -> QuizQuestionDigitSlot()
+                            onesSubtracted -> Text(state.finalOnes.toString(), style = BigDigit, color = placeAccent.ones)
+                            else -> EmptyDigitSlot()
                         }
                     }
                 }
@@ -282,14 +323,14 @@ fun NumericalView(
 }
 
 @Composable
-internal fun Slot(width: Dp, height: Dp = 22.dp, content: @Composable () -> Unit) {
+internal fun Slot(width: Dp, height: Dp = 20.dp, content: @Composable () -> Unit) {
     Box(modifier = Modifier.width(width).heightIn(min = height), contentAlignment = Alignment.Center) { content() }
 }
 
 @Composable
 internal fun numericalSlotWidth(): Dp {
     val measurer = rememberTextMeasurer()
-    // Both styles are monospace. Regrouped values can take two characters.
+    // Both styles are monospace. Regrouped values and "Th" take two characters.
     val digit = measurer.measure("0", BigDigit).size.width
     val regroup = measurer.measure("00", SmallLabel).size.width
     return with(LocalDensity.current) { maxOf(44.dp.roundToPx(), digit, regroup).toDp() }

@@ -1,6 +1,7 @@
 package com.happypuppy.mathx_ray.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -32,13 +33,14 @@ fun LessonScaffold(
     numericalView: @Composable (Modifier) -> Unit,
     drawingView: @Composable (Modifier) -> Unit,
     bottomBar: @Composable () -> Unit,
+    celebrateFinish: Boolean = false,
+    celebrateKey: Any? = null,
 ) {
     val largeFont = LocalDensity.current.fontScale >= LARGE_FONT_SCALE
     val sideBySideMinWidth = if (largeFont) LargeFontSideBySideMinWidth else SideBySideMinWidth
     val content: @Composable ColumnScope.() -> Unit = {
         inputCard()
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // Use the width left by the rail and padding. The proof can have four place columns.
             if (wide && maxWidth >= sideBySideMinWidth) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -48,7 +50,7 @@ fun LessonScaffold(
                     drawingView(Modifier.weight(1f))
                 }
             } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     numericalView(Modifier.fillMaxWidth())
                     drawingView(Modifier.fillMaxWidth())
                 }
@@ -57,37 +59,43 @@ fun LessonScaffold(
     }
 
     val compactHeight = LocalConfiguration.current.screenHeightDp < MEDIUM_HEIGHT_DP || largeFont
-    if (compactHeight) {
-        // Let the panel scroll when pinning it would crowd the lesson views.
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = content,
-            )
-            bottomBar()
-        }
-    } else {
-        Scaffold(
-            modifier = Modifier.fillMaxSize().imePadding(),
-            containerColor = MaterialTheme.colorScheme.background,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = bottomBar,
-        ) { pad ->
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (compactHeight) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(pad)
-                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .imePadding()
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                content = content,
-            )
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    content = content,
+                )
+                bottomBar()
+            }
+        } else {
+            Scaffold(
+                modifier = Modifier.fillMaxSize().imePadding(),
+                containerColor = MaterialTheme.colorScheme.background,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                bottomBar = bottomBar,
+            ) { pad ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(pad)
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    content = content,
+                )
+            }
         }
+        FinishConfetti(
+            active = celebrateFinish,
+            burstKey = celebrateKey,
+            modifier = Modifier.fillMaxSize(),
+        )
     }
 }

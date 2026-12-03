@@ -21,15 +21,16 @@
 
 ## Session Resume State
 
-- **Current branch:** `main` (Waves 1, 2, 4 & 5 complete; `1.0.0 (1)` submitted to Google Play Production review on 2026-11-28)
+- **Current branch:** `main` (Waves 1-5 + Option A complete; `1.0.0 (1)` in Google Play Production review; `1.1.0 (2)` verified locally and ready for post-launch release)
 - **Completed waves:**
   - Wave 1 (verified green: 88/88 unit tests, 30/30 `Pixel_10` instrumented tests, 0 lint errors)
   - Wave 2 (verified green: 104/104 unit tests, 31/31 `Pixel_10` instrumented tests, 0 lint errors, R8 `assembleRelease` green)
+  - Wave 3 + Option A (`1.1.0 (2)` verified green: 4 WCAG-verified color themes, synced place-value column hues, tap-bounce blocks + X-Ray scan beam + parabolic regroup/carry bursts, full-screen confetti, 3 synthesized sound packs + offline Read-Aloud TTS, "Try It!" Quiz mode + 8 Buddy Stickers, Option A Settings + dedicated `AboutScreen` with Happy Puppy logo & parent-gated Rate on Google Play, refreshed `docs/store-assets/` screenshots; `127/127` unit tests, `43/43` `Pixel_10` instrumented/ATF tests, `lintDebug`/`lintRelease` `0` errors, `gplay preflight` `0` errors, 16 KB ELF aligned, R8 minified release APK smoke green)
   - Wave 4 (verified green: Gradle `9.9.2`, AGP `9.5.3`, Kotlin `2.4.21`, Compose BOM `2026.11.01`, `compileSdk 37.1`, `targetSdk 36`, `core-splashscreen 1.2.0`; 117/117 unit tests, 39/39 `Pixel_10` instrumented/ATF tests with zero allow-list, 0 lint errors, `gplay preflight` 0 errors, 16 KB ELF aligned, R8 minified release APK smoke green)
   - Wave 5 (Play Console App ID `4974206405729599259`, 10/10 App Content declarations incl. Kids/Families & Teacher Approved opt-in, Privacy Policy live, `key_mathXRay.p12` backed up to Dropbox & LastPass, signed `1.0.0 (1)` AAB submitted to Production for review on 2026-11-28)
-- **Active wave:** Monitoring `1.0.0 (1)` initial Google Play review; ready for **Wave 3 (v1.1)** post-launch features plus unshipped Nunito typography polish (`1f04f3b`)
+- **Active wave:** Monitoring `1.0.0 (1)` initial Google Play review; `1.1.0 (2)` staged locally on `main`
 - **Play Console:** **In Initial Review** (`Math X-Ray`, `com.happypuppy.mathx_ray`, App ID **`4974206405729599259`**, [Dashboard](https://play.google.com/console/u/0/developers/8893200196755101944/app/4974206405729599259/app-dashboard))
-- **Next action:** Confirm `1.0.0 (1)` goes live on Google Play, then ship v1.1 (`1f04f3b` typography polish + Wave 3 Quiz/Stickers/TTS) via `/Users/guy/dev/android/cicd` local Rex/GPP pipeline.
+- **Next action:** Confirm `1.0.0 (1)` goes live on Google Play, then ship `1.1.0 (2)` (plus refreshed `docs/store-assets/` screenshots) via `/Users/guy/dev/android/cicd` local Rex/GPP pipeline.
 
 ---
 
@@ -72,11 +73,12 @@
 
 ---
 
-## Wave 3 — Interactive Practice Mode & Stickers *(Planned for v1.1, post-launch)*
+## Wave 3 — Interactive Practice Mode & Stickers *(DONE - staged for v1.1.0)*
 
-- [ ] **"Try It!" Quiz toggle:** Ask the learner to predict the regroup choice or next digit before X-Ray reveals it; reveal X-Ray automatically on a miss.
-- [ ] **Local Progress & Sticker Tray:** Track solved problems locally in DataStore and unlock cheerful Buddy stickers (zero accounts, zero dark patterns).
-- [ ] **Optional Read-Aloud TTS:** Speaker button in `LessonPanel` using offline Android `TextToSpeech`.
+- [x] **"Try It!" Quiz toggle:** Predict regroup choices or column digits before X-Ray reveals them, with encouraging hints and a `"Show X-Ray"` reveal fallback.
+- [x] **Local Progress & Sticker Tray:** Track solved problems locally in DataStore and unlock 8 cheerful Buddy stickers (`StickerTrayDialog`).
+- [x] **Optional Read-Aloud TTS:** Speaker button in `LessonPanel` using offline Android `TextToSpeech`.
+- [x] **Option A Settings, Dedicated `AboutScreen`, Color Themes & Sound Packs:** 4 WCAG-verified palettes (`Playroom`, `X-Ray Lab`, `Sunny Studio`, `Ocean`), 3 synthesized sound packs (`Marimba`, `Arcade`, `Toy Pop`), interactive tap-bounce blocks + X-Ray scan beam + flying regroup/carry bursts, full-screen confetti, dedicated `AboutScreen` with Happy Puppy Apps logo & parent-gated Rate on Google Play.
 
 ---
 

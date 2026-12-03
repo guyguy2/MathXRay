@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import com.happypuppy.mathx_ray.domain.ColorPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -13,8 +14,8 @@ import org.junit.Test
 
 /**
  * Pins every Material 3 role of [LightColorScheme] and [DarkColorScheme],
- * guards monotonic 5-tier tonal surface-container elevation, and validates
- * bundled Nunito + JetBrains Mono typography metrics.
+ * guards monotonic 5-tier tonal surface-container elevation across all palettes,
+ * and validates bundled Nunito + JetBrains Mono typography metrics.
  */
 class BrandColorSchemeTest {
 
@@ -111,30 +112,34 @@ class BrandColorSchemeTest {
 
     @Test fun `dark scheme keeps every brand role`() = assertScheme(expectedDark, pinnedRoles(DarkColorScheme))
 
-    @Test fun `surface containers step monotonically in luminance across light and dark`() {
-        val lightLadder = listOf(
-            LightColorScheme.surfaceContainerLowest,
-            LightColorScheme.surfaceContainerLow,
-            LightColorScheme.surfaceContainer,
-            LightColorScheme.surfaceContainerHigh,
-            LightColorScheme.surfaceContainerHighest,
-        ).map { it.luminance() }
-        assertTrue(
-            "Light surface containers must darken monotonically: $lightLadder",
-            lightLadder.zipWithNext().all { (a, b) -> b < a },
-        )
+    @Test fun `surface containers step monotonically in luminance across all palettes`() {
+        for (palette in ColorPalette.entries) {
+            val light = colorSchemeFor(palette, darkTheme = false)
+            val lightLadder = listOf(
+                light.surfaceContainerLowest,
+                light.surfaceContainerLow,
+                light.surfaceContainer,
+                light.surfaceContainerHigh,
+                light.surfaceContainerHighest,
+            ).map { it.luminance() }
+            assertTrue(
+                "$palette light surface containers must darken monotonically: $lightLadder",
+                lightLadder.zipWithNext().all { (a, b) -> b < a },
+            )
 
-        val darkLadder = listOf(
-            DarkColorScheme.surfaceContainerLowest,
-            DarkColorScheme.surfaceContainerLow,
-            DarkColorScheme.surfaceContainer,
-            DarkColorScheme.surfaceContainerHigh,
-            DarkColorScheme.surfaceContainerHighest,
-        ).map { it.luminance() }
-        assertTrue(
-            "Dark surface containers must brighten monotonically: $darkLadder",
-            darkLadder.zipWithNext().all { (a, b) -> b > a },
-        )
+            val dark = colorSchemeFor(palette, darkTheme = true)
+            val darkLadder = listOf(
+                dark.surfaceContainerLowest,
+                dark.surfaceContainerLow,
+                dark.surfaceContainer,
+                dark.surfaceContainerHigh,
+                dark.surfaceContainerHighest,
+            ).map { it.luminance() }
+            assertTrue(
+                "$palette dark surface containers must brighten monotonically: $darkLadder",
+                darkLadder.zipWithNext().all { (a, b) -> b > a },
+            )
+        }
     }
 
     @Test fun `typography defines custom fonts, explicit line heights, tracking, and weights`() {

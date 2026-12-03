@@ -17,8 +17,8 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.domain.StepKind
@@ -28,9 +28,10 @@ import com.happypuppy.mathx_ray.ui.theme.Indigo700
 import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.Orange500
 
-internal enum class BuddyMood { Curious, Thinking, Surprised, Proud }
+internal enum class BuddyMood { Curious, Thinking, Surprised, Encouraging, Proud }
 
-internal fun buddyMoodFor(kind: StepKind, showWarning: Boolean): BuddyMood = when {
+internal fun buddyMoodFor(kind: StepKind, showWarning: Boolean, isHint: Boolean = false): BuddyMood = when {
+    isHint -> BuddyMood.Encouraging
     showWarning -> BuddyMood.Surprised
     kind == StepKind.Finish -> BuddyMood.Proud
     kind == StepKind.Regroup -> BuddyMood.Thinking
@@ -38,14 +39,14 @@ internal fun buddyMoodFor(kind: StepKind, showWarning: Boolean): BuddyMood = whe
 }
 
 /**
- * Compact expressive `+ / -` Buddy mascot badge matching the app's launcher icon.
+ * Expressive `+ / -` Buddy mascot badge matching the app's launcher icon.
  * Reacts to the lesson step mood with spring motion gated by [LocalReducedMotion].
  */
 @Composable
 internal fun BuddyBadge(
     mood: BuddyMood,
     modifier: Modifier = Modifier,
-    size: Dp = 28.dp,
+    size: Dp = 36.dp,
 ) {
     val reducedMotion = LocalReducedMotion.current
     val popScale = remember { Animatable(1f) }
@@ -64,13 +65,15 @@ internal fun BuddyBadge(
                     1f,
                     spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
                 )
+                tiltDeg.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
             }
             BuddyMood.Proud -> {
-                popScale.snapTo(1.26f)
+                popScale.snapTo(1.28f)
                 popScale.animateTo(
                     1f,
                     spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow),
                 )
+                tiltDeg.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
             }
             BuddyMood.Thinking -> {
                 tiltDeg.animateTo(
@@ -78,12 +81,15 @@ internal fun BuddyBadge(
                     spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
                 )
             }
+            BuddyMood.Encouraging -> {
+                tiltDeg.animateTo(
+                    6f,
+                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+                )
+            }
             BuddyMood.Curious -> {
                 tiltDeg.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
             }
-        }
-        if (mood != BuddyMood.Thinking) {
-            tiltDeg.animateTo(0f, spring(stiffness = Spring.StiffnessMedium))
         }
     }
 
@@ -103,7 +109,6 @@ internal fun BuddyBadge(
         val borderStroke = w * 0.06f
         val inset = borderStroke / 2f
 
-        // Face body (deep indigo rounded square with crisp white border)
         drawRoundRect(
             color = Indigo700,
             topLeft = Offset(inset, inset),
@@ -111,7 +116,11 @@ internal fun BuddyBadge(
             cornerRadius = corner,
         )
         drawRoundRect(
-            color = if (mood == BuddyMood.Proud) Emerald300 else Color.White,
+            color = when (mood) {
+                BuddyMood.Proud -> Emerald300
+                BuddyMood.Encouraging -> Gold400
+                else -> Color.White
+            },
             topLeft = Offset(inset, inset),
             size = Size(w - borderStroke, h - borderStroke),
             cornerRadius = corner,
@@ -122,7 +131,6 @@ internal fun BuddyBadge(
         val eyeStroke = w * 0.095f
         val eyeHalf = w * 0.105f
 
-        // Left eye: golden "+"
         val leftX = w * 0.34f
         drawLine(
             color = Gold400,
@@ -139,7 +147,6 @@ internal fun BuddyBadge(
             cap = StrokeCap.Round,
         )
 
-        // Right eye: golden "-"
         val rightX = w * 0.66f
         drawLine(
             color = Gold400,
@@ -149,16 +156,14 @@ internal fun BuddyBadge(
             cap = StrokeCap.Round,
         )
 
-        // Rosy orange cheeks
-        val cheekRadius = w * (if (mood == BuddyMood.Proud) 0.078f else 0.062f)
+        val cheekRadius = w * (if (mood == BuddyMood.Proud) 0.082f else 0.062f)
         val cheekY = h * 0.64f
-        drawCircle(color = Orange500.copy(alpha = 0.9f), radius = cheekRadius, center = Offset(w * 0.20f, cheekY))
-        drawCircle(color = Orange500.copy(alpha = 0.9f), radius = cheekRadius, center = Offset(w * 0.80f, cheekY))
+        drawCircle(color = Orange500.copy(alpha = 0.92f), radius = cheekRadius, center = Offset(w * 0.20f, cheekY))
+        drawCircle(color = Orange500.copy(alpha = 0.92f), radius = cheekRadius, center = Offset(w * 0.80f, cheekY))
 
-        // Expressive mouth by mood
         val mouthStroke = w * 0.085f
         when (mood) {
-            BuddyMood.Curious -> {
+            BuddyMood.Curious, BuddyMood.Encouraging -> {
                 val smile = Path().apply {
                     moveTo(w * 0.36f, h * 0.68f)
                     quadraticTo(w * 0.50f, h * 0.80f, w * 0.64f, h * 0.68f)
@@ -166,7 +171,6 @@ internal fun BuddyBadge(
                 drawPath(smile, color = Gold400, style = Stroke(width = mouthStroke, cap = StrokeCap.Round))
             }
             BuddyMood.Thinking -> {
-                // Determined slight asymmetric grin
                 val grin = Path().apply {
                     moveTo(w * 0.38f, h * 0.72f)
                     quadraticTo(w * 0.52f, h * 0.72f, w * 0.64f, h * 0.65f)
@@ -174,7 +178,6 @@ internal fun BuddyBadge(
                 drawPath(grin, color = Gold400, style = Stroke(width = mouthStroke, cap = StrokeCap.Round))
             }
             BuddyMood.Surprised -> {
-                // Cute open "O" mouth
                 drawCircle(
                     color = Gold400,
                     radius = w * 0.095f,
@@ -183,12 +186,14 @@ internal fun BuddyBadge(
                 )
             }
             BuddyMood.Proud -> {
-                // Big celebratory beaming smile
                 val bigSmile = Path().apply {
                     moveTo(w * 0.32f, h * 0.64f)
                     quadraticTo(w * 0.50f, h * 0.86f, w * 0.68f, h * 0.64f)
                 }
                 drawPath(bigSmile, color = Gold400, style = Stroke(width = mouthStroke, cap = StrokeCap.Round))
+                // Celebration cheek stars
+                drawCircle(color = Emerald300, radius = w * 0.045f, center = Offset(w * 0.17f, h * 0.22f))
+                drawCircle(color = Gold400, radius = w * 0.045f, center = Offset(w * 0.84f, h * 0.22f))
             }
         }
     }

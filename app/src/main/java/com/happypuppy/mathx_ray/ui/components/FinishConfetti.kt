@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
@@ -27,13 +28,16 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
+private enum class ConfettiShape { Circle, Ribbon, Star }
+
 private data class ConfettiPiece(
     val originXFraction: Float,
+    val originYFraction: Float,
     val angleRad: Float,
     val speedFactor: Float,
     val spinDeg: Float,
     val sizeDp: Float,
-    val isCircle: Boolean,
+    val shape: ConfettiShape,
     val color: Color,
 )
 
@@ -48,15 +52,21 @@ private val confettiPalette = listOf(
 
 private val deterministicConfetti: List<ConfettiPiece> = run {
     val rng = Random(42_100)
-    List(28) { i ->
-        val spreadAngle = (-PI * 0.88 + (PI * 0.76) * rng.nextDouble()).toFloat()
+    List(42) { i ->
+        val spreadAngle = (-PI * 0.92 + (PI * 0.84) * rng.nextDouble()).toFloat()
+        val shape = when (i % 4) {
+            0 -> ConfettiShape.Star
+            1 -> ConfettiShape.Circle
+            else -> ConfettiShape.Ribbon
+        }
         ConfettiPiece(
-            originXFraction = 0.15f + rng.nextFloat() * 0.70f,
+            originXFraction = 0.10f + rng.nextFloat() * 0.80f,
+            originYFraction = 0.14f + rng.nextFloat() * 0.24f,
             angleRad = spreadAngle,
-            speedFactor = 0.55f + rng.nextFloat() * 0.75f,
-            spinDeg = (if (i % 2 == 0) 1f else -1f) * (180f + rng.nextFloat() * 260f),
-            sizeDp = 5f + rng.nextFloat() * 4f,
-            isCircle = i % 3 == 0,
+            speedFactor = 0.45f + rng.nextFloat() * 0.85f,
+            spinDeg = (if (i % 2 == 0) 1f else -1f) * (180f + rng.nextFloat() * 280f),
+            sizeDp = 5.5f + rng.nextFloat() * 4.5f,
+            shape = shape,
             color = confettiPalette[i % confettiPalette.size],
         )
     }
@@ -69,7 +79,7 @@ private val deterministicConfetti: List<ConfettiPiece> = run {
 @Composable
 internal fun FinishConfetti(
     active: Boolean,
-    burstKey: Int,
+    burstKey: Any?,
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = LocalReducedMotion.current
@@ -80,7 +90,7 @@ internal fun FinishConfetti(
         progress.snapTo(0f)
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 1150, easing = LinearEasing),
+            animationSpec = tween(durationMillis = 1350, easing = LinearEasing),
         )
     }
 
@@ -91,29 +101,44 @@ internal fun FinishConfetti(
         val w = size.width
         val h = size.height
         val alpha = ((1f - p) / 0.35f).coerceIn(0f, 1f)
-        val gravity = h * 1.15f
+        val gravity = h * 0.85f
 
         for (piece in deterministicConfetti) {
-            val speed = w * 0.48f * piece.speedFactor
+            val speed = w * 0.44f * piece.speedFactor
             val startX = w * piece.originXFraction
-            val startY = h * 0.28f
+            val startY = h * piece.originYFraction
             val vx = cos(piece.angleRad) * speed
-            val vy = sin(piece.angleRad) * speed * 0.95f
+            val vy = sin(piece.angleRad) * speed * 0.85f
             val x = startX + vx * p
             val y = startY + vy * p + 0.5f * gravity * p * p
-            if (y < -20f || y > h + 20f || x < -20f || x > w + 20f) continue
+            if (y < -24f || y > h + 24f || x < -24f || x > w + 24f) continue
 
             val piecePx = piece.sizeDp.dp.toPx()
             val color = piece.color.copy(alpha = alpha)
-            if (piece.isCircle) {
-                drawCircle(color = color, radius = piecePx * 0.5f, center = Offset(x, y))
-            } else {
-                rotate(degrees = piece.spinDeg * p, pivot = Offset(x, y)) {
-                    drawRect(
-                        color = color,
-                        topLeft = Offset(x - piecePx * 0.6f, y - piecePx * 0.32f),
-                        size = Size(piecePx * 1.2f, piecePx * 0.64f),
-                    )
+            when (piece.shape) {
+                ConfettiShape.Circle -> {
+                    drawCircle(color = color, radius = piecePx * 0.5f, center = Offset(x, y))
+                }
+                ConfettiShape.Ribbon -> {
+                    rotate(degrees = piece.spinDeg * p, pivot = Offset(x, y)) {
+                        drawRect(
+                            color = color,
+                            topLeft = Offset(x - piecePx * 0.65f, y - piecePx * 0.30f),
+                            size = Size(piecePx * 1.3f, piecePx * 0.60f),
+                        )
+                    }
+                }
+                ConfettiShape.Star -> {
+                    rotate(degrees = piece.spinDeg * p, pivot = Offset(x, y)) {
+                        val diamond = Path().apply {
+                            moveTo(x, y - piecePx * 0.7f)
+                            lineTo(x + piecePx * 0.55f, y)
+                            lineTo(x, y + piecePx * 0.7f)
+                            lineTo(x - piecePx * 0.55f, y)
+                            close()
+                        }
+                        drawPath(diamond, color = color)
+                    }
                 }
             }
         }

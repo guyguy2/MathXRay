@@ -1,16 +1,18 @@
 package com.happypuppy.mathx_ray.data
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.happypuppy.mathx_ray.domain.ColorPalette
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.MathSticker
+import com.happypuppy.mathx_ray.domain.SoundPack
 import com.happypuppy.mathx_ray.domain.ThemeMode
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -40,9 +42,15 @@ class SettingsRepositoryTest {
     @Test fun `defaults when empty`() = runTest(dispatcher) {
         val s = repo.settings.first()
         assertEquals(ThemeMode.System, s.themeMode)
-        assertEquals(true, s.dynamicColor)
+        assertEquals(false, s.dynamicColor)
         assertEquals(DigitRange.Three, s.digitRange)
         assertEquals(true, s.soundEffects)
+        assertEquals(ColorPalette.Playroom, s.colorPalette)
+        assertEquals(SoundPack.Marimba, s.soundPack)
+        assertEquals(false, s.quizMode)
+        assertEquals(0, s.solvedCount)
+        assertEquals(0, s.quizSolvedCount)
+        assertEquals(emptySet<String>(), s.unlockedStickers)
     }
 
     @Test fun `theme mode round trip`() = runTest(dispatcher) {
@@ -53,10 +61,10 @@ class SettingsRepositoryTest {
     }
 
     @Test fun `dynamic color round trip`() = runTest(dispatcher) {
-        repo.setDynamicColor(false)
-        assertEquals(false, repo.settings.first().dynamicColor)
         repo.setDynamicColor(true)
         assertEquals(true, repo.settings.first().dynamicColor)
+        repo.setDynamicColor(false)
+        assertEquals(false, repo.settings.first().dynamicColor)
     }
 
     @Test fun `digit range round trip`() = runTest(dispatcher) {
@@ -73,26 +81,61 @@ class SettingsRepositoryTest {
         assertEquals(true, repo.settings.first().soundEffects)
     }
 
+    @Test fun `color palette, sound pack, quiz mode and solved stickers persist`() = runTest(dispatcher) {
+        repo.setColorPalette(ColorPalette.XRayLab)
+        repo.setSoundPack(SoundPack.Arcade)
+        repo.setQuizMode(true)
+        repo.recordSolvedProblem(
+            wasQuiz = true,
+            newStickers = setOf(MathSticker.FirstSpark.id, MathSticker.QuizStarter.id),
+        )
+
+        val s = repo.settings.first()
+        assertEquals(ColorPalette.XRayLab, s.colorPalette)
+        assertEquals(SoundPack.Arcade, s.soundPack)
+        assertEquals(true, s.quizMode)
+        assertEquals(1, s.solvedCount)
+        assertEquals(1, s.quizSolvedCount)
+        assertEquals(setOf(MathSticker.FirstSpark.id, MathSticker.QuizStarter.id), s.unlockedStickers)
+    }
+
     @Test fun `resetAll clears everything`() = runTest(dispatcher) {
         repo.setThemeMode(ThemeMode.Dark)
-        repo.setDynamicColor(false)
+        repo.setDynamicColor(true)
         repo.setDigitRange(DigitRange.One)
         repo.setSoundEffects(false)
+        repo.setColorPalette(ColorPalette.Ocean)
+        repo.setSoundPack(SoundPack.ToyPop)
+        repo.setQuizMode(true)
+        repo.recordSolvedProblem(wasQuiz = true, newStickers = setOf(MathSticker.FirstSpark.id))
         repo.resetAll()
         val s = repo.settings.first()
         assertEquals(ThemeMode.System, s.themeMode)
-        assertEquals(true, s.dynamicColor)
+        assertEquals(false, s.dynamicColor)
         assertEquals(DigitRange.Three, s.digitRange)
         assertEquals(true, s.soundEffects)
+        assertEquals(ColorPalette.Playroom, s.colorPalette)
+        assertEquals(SoundPack.Marimba, s.soundPack)
+        assertEquals(false, s.quizMode)
+        assertEquals(0, s.solvedCount)
+        assertEquals(0, s.quizSolvedCount)
+        assertEquals(emptySet<String>(), s.unlockedStickers)
     }
 
     @Test fun `unknown token falls back to default`() = runTest(dispatcher) {
         val file = tmp.newFile("settings2.preferences_pb")
         file.delete()
         val store = PreferenceDataStoreFactory.create(scope = scope) { file }
-        store.edit { it[stringPreferencesKey("theme_mode")] = "ultraviolet" }
+        store.edit {
+            it[stringPreferencesKey("theme_mode")] = "ultraviolet"
+            it[stringPreferencesKey("color_palette")] = "infrared"
+            it[stringPreferencesKey("sound_pack")] = "kazoo"
+        }
         val r = SettingsRepository(store)
-        assertEquals(ThemeMode.System, r.settings.first().themeMode)
+        val s = r.settings.first()
+        assertEquals(ThemeMode.System, s.themeMode)
+        assertEquals(ColorPalette.Playroom, s.colorPalette)
+        assertEquals(SoundPack.Marimba, s.soundPack)
     }
 
     @Test fun `multiple writes accumulate`() = runTest(dispatcher) {
@@ -101,6 +144,6 @@ class SettingsRepositoryTest {
         val s = repo.settings.first()
         assertEquals(ThemeMode.Light, s.themeMode)
         assertEquals(DigitRange.Two, s.digitRange)
-        assertEquals(true, s.dynamicColor)
+        assertEquals(false, s.dynamicColor)
     }
 }

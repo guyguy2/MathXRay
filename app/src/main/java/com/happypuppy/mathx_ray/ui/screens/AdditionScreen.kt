@@ -2,19 +2,26 @@ package com.happypuppy.mathx_ray.ui.screens
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.R
 import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
+import com.happypuppy.mathx_ray.domain.AdditionStage
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.MathSticker
 import com.happypuppy.mathx_ray.domain.StepKind
 import com.happypuppy.mathx_ray.domain.additionDisplayState
 import com.happypuppy.mathx_ray.domain.generateAdditionSteps
+import com.happypuppy.mathx_ray.domain.quizPromptFor
 import com.happypuppy.mathx_ray.ui.components.DrawingViewAdd
 import com.happypuppy.mathx_ray.ui.components.InputCard
-import com.happypuppy.mathx_ray.ui.components.LessonPanel
+import com.happypuppy.mathx_ray.ui.components.LessonPanelWithQuiz
 import com.happypuppy.mathx_ray.ui.components.LessonScaffold
 import com.happypuppy.mathx_ray.ui.components.NumericalViewAdd
 
@@ -28,6 +35,9 @@ fun AdditionScreen(
     onStepChange: (Int) -> Unit,
     onTopChange: (Int) -> Unit,
     onBottomChange: (Int) -> Unit,
+    quizMode: Boolean = false,
+    newlyUnlockedSticker: MathSticker? = null,
+    onSolveCompleted: ((hadRegroup: Boolean, reachedThousand: Boolean, wasQuiz: Boolean) -> Unit)? = null,
 ) {
     val steps = remember(topInput, bottomInput, digitRange) { generateAdditionSteps(topInput, bottomInput, digitRange) }
     val safeStep = step.coerceIn(0, steps.lastIndex)
@@ -37,12 +47,36 @@ fun AdditionScreen(
     }
     val soundPlayer = LocalSoundPlayer.current
 
+    var solvedSteps by remember(topInput, bottomInput, digitRange, quizMode) {
+        mutableStateOf(emptySet<Int>())
+    }
+    var recordedSolve by remember(topInput, bottomInput, digitRange) {
+        mutableStateOf(false)
+    }
+
+    val quizPrompt = remember(currentStep, quizMode) {
+        if (quizMode) quizPromptFor(currentStep) else null
+    }
+    val quizSolvedForStep = safeStep in solvedSteps
+    val quizActive = quizPrompt != null && !quizSolvedForStep
+
+    LaunchedEffect(safeStep, topInput, bottomInput, digitRange) {
+        if (currentStep.kind == StepKind.Finish && !recordedSolve) {
+            recordedSolve = true
+            onSolveCompleted?.invoke(
+                displayState.carryOnes > 0 || displayState.carryTens > 0 || displayState.carryHundreds > 0,
+                displayState.sum >= 1000,
+                quizMode,
+            )
+        }
+    }
+
     val navigateToStep = remember(steps, onStepChange, soundPlayer) {
         { target: Int ->
             val clamped = target.coerceIn(0, steps.lastIndex)
             when (steps[clamped].kind) {
                 StepKind.Finish -> soundPlayer.playFinishFanfare()
-                StepKind.Regroup -> soundPlayer.playRegroupSparkle()
+                StepKind.Regroup -> soundPlayer.playCarrySnap()
                 else -> soundPlayer.playStepPop(clamped)
             }
             onStepChange(clamped)
@@ -56,8 +90,21 @@ fun AdditionScreen(
         { if (safeStep > 0) navigateToStep(safeStep - 1) }
     }
 
+    val drawingStage = if (quizActive) {
+        when (currentStep.stage) {
+            AdditionStage.AddOnes -> AdditionStage.Start
+            AdditionStage.AddTens -> AdditionStage.AddOnes
+            AdditionStage.AddHundreds -> AdditionStage.AddTens
+            else -> currentStep.stage
+        }
+    } else {
+        currentStep.stage
+    }
+
     LessonScaffold(
         wide = wide,
+        celebrateFinish = currentStep.kind == StepKind.Finish,
+        celebrateKey = Triple(topInput, bottomInput, safeStep),
         inputCard = {
             InputCard(
                 top = topInput,
@@ -72,20 +119,39 @@ fun AdditionScreen(
             )
         },
         numericalView = { mod ->
-            NumericalViewAdd(displayState, topInput, bottomInput, modifier = mod, stage = currentStep.stage)
+            NumericalViewAdd(
+                state = displayState,
+                topInput = topInput,
+                bottomInput = bottomInput,
+                modifier = mod,
+                stage = currentStep.stage,
+                maskStageResult = if (quizActive) currentStep.stage else null,
+            )
         },
         drawingView = { mod ->
-            DrawingViewAdd(displayState, digitRange, modifier = mod, stage = currentStep.stage)
+            DrawingViewAdd(displayState, digitRange, modifier = mod, stage = drawingStage)
         },
         bottomBar = {
-            LessonPanel(
+            LessonPanelWithQuiz(
                 step = currentStep,
                 stepIndex = safeStep,
                 totalSteps = steps.size,
                 onAdvance = onAdvance,
                 onBack = onBack,
                 onSelectStep = navigateToStep,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                quizPrompt = quizPrompt,
+                quizSolvedForStep = quizSolvedForStep,
+                onQuizSolved = {
+                    solvedSteps = solvedSteps + safeStep
+                    if (currentStep.kind == StepKind.Regroup) {
+                        soundPlayer.playCarrySnap()
+                    }
+                },
+                onQuizReveal = {
+                    solvedSteps = solvedSteps + safeStep
+                },
+                newlyUnlockedSticker = newlyUnlockedSticker,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
         },
     )
