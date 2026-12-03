@@ -1,4 +1,6 @@
-Initial release of Math X-Ray:
-- Visual step-by-step 1-, 2-, and 3-digit addition and subtraction with tactile base-ten blocks
-- Synced X-Ray column spotlight, Step Back, progress dots, and Challenges picker (incl. Across Zero)
-- Synthesized classroom sound effects, Light/Dark/System themes, and 100% offline, ad-free privacy
+Math X-Ray 1.1.0:
+- 4 vibrant color themes (Playroom, X-Ray Lab, Sunny Studio, Ocean) with synced place-value hues
+- Flying regroup/carry particle bursts, X-Ray scan beam, tappable bouncing blocks, and full-screen confetti
+- 3 classroom sound packs (Marimba, Arcade, Toy Pop) plus Read-Aloud voice
+- Interactive "Try It!" Quiz mode and 8 collectible Buddy Stickers
+- Updated About screen with Happy Puppy Apps branding and parent-gated Play Store rating
