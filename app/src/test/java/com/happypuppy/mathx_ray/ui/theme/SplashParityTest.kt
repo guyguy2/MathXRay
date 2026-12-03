@@ -38,7 +38,16 @@ class SplashParityTest {
         val themes = File("src/main/res/values/themes.xml").readText()
         assertTrue("Theme.MathXRay.Starting missing", "Theme.MathXRay.Starting" in themes)
         assertTrue("windowSplashScreenAnimatedIcon missing", "@drawable/ic_splash" in themes)
+        assertTrue(
+            "android:windowSplashScreenBrandingImage missing",
+            "android:windowSplashScreenBrandingImage" in themes && "@drawable/splash_branding_happy_puppy" in themes
+        )
         assertTrue("postSplashScreenTheme missing", "@style/Theme.MathXRay" in themes)
+
+        val lightBranding = File("src/main/res/drawable-xxxhdpi/splash_branding_happy_puppy.webp")
+        val darkBranding = File("src/main/res/drawable-night-xxxhdpi/splash_branding_happy_puppy.webp")
+        assertTrue("light splash branding WebP missing or empty", lightBranding.isFile && lightBranding.length() > 0L)
+        assertTrue("dark splash branding WebP missing or empty", darkBranding.isFile && darkBranding.length() > 0L)
 
         val manifest = File("src/main/AndroidManifest.xml").readText()
         assertTrue("MainActivity must use Theme.MathXRay.Starting", "@style/Theme.MathXRay.Starting" in manifest)
