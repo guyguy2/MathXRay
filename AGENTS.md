@@ -1,103 +1,45 @@
 # AGENTS.md
 
-This file provides guidance to AI coding agents when working with code in this repository.
-
 ## Project
 
-Math X-Ray is a single-module Android app (`:app`, package `com.happypuppy.mathx_ray`) that teaches 1- to 3-digit subtraction and addition step by step by pairing the standard vertical algorithm with an X-Ray proof drawing of hundreds-blocks, tens-sticks, and ones-dots. Stack: Kotlin `2.4.21`, Jetpack Compose (BOM `2026.11.01`) + Material 3, `core-splashscreen 1.2.0`, DataStore Preferences (`settings`), Kotlin Coroutines. No network layer, no Room database, no DI framework. `minSdk 31`, `compileSdk 37.1` (AGP `9.5.3`), `targetSdk 36`, Gradle `9.9.2`, JVM 11. Source root: `app/src/main/java/com/happypuppy/mathx_ray`.
+Math X-Ray (`:app`, package `com.happypuppy.mathx_ray`) teaches 1- to 3-digit subtraction and addition step by step by pairing the vertical algorithm with an X-Ray base-ten proof drawing. Architecture is zero-DI, zero-Room, and zero-permission: Kotlin, Jetpack Compose + Material 3, `core-splashscreen`, DataStore Preferences, Coroutines. `minSdk 31`, `compileSdk 37.1`, `targetSdk 36`, **JVM 11** bytecode target. Source root: `app/src/main/java/com/happypuppy/mathx_ray`.
 
 ## Commands
 
 ```bash
-./gradlew testDebugUnitTest lintDebug assembleDebug                            # local CI verification
-./gradlew testDebugUnitTest                                                    # JVM unit tests only (no device needed)
-./gradlew testDebugUnitTest --tests "com.happypuppy.mathx_ray.domain.SubtractionModelTest"
-./gradlew assembleRelease                                                      # R8-minified APK (unsigned unless keystore configured)
-./gradlew lintRelease bundleRelease -PversionCode=N -PversionName=X.Y.Z        # release AAB (once signing/version overrides are wired)
+./gradlew testDebugUnitTest lintDebug assembleDebug                            # local CI gate
+./gradlew testDebugUnitTest                                                    # JVM unit tests only
+./gradlew assembleRelease                                                      # R8-minified APK
+./gradlew lintRelease bundleRelease -PversionCode=N -PversionName=X.Y.Z        # release AAB
 ```
 
-Instrumented tests (`app/src/androidTest`) run on an emulator only, never on a personal device. Never run bare `connectedDebugAndroidTest`, `connectedAndroidTest`, or bare `adb`; always target an explicit emulator serial:
+- **Emulator tests (`app/src/androidTest`):** Run on `Pixel_10` only (`adb -s emulator-5560 ...`), never on a physical phone.
 
-```bash
-./gradlew assembleDebug assembleDebugAndroidTest
-adb -s emulator-5560 install -r -t app/build/outputs/apk/debug/app-debug.apk
-adb -s emulator-5560 install -r -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
-adb -s emulator-5560 shell am instrument -w -r com.happypuppy.mathx_ray.test/androidx.test.runner.AndroidJUnitRunner
-```
+## Architecture & Invariants
 
-When multiple agents or sessions share the `Pixel_10` AVD, start each instance with `-read-only` on its own port (`5560` default for Math X-Ray; `5554` Day Counter; `5556` Speech Timer; `5558` Memory Lights).
+- **Families Policy & `ParentGate` (`domain/ParentGate.kt`, `ui/screens/AboutScreen.kt`):**
+  - Built for Kids & Families with zero Android permissions and zero network calls.
+  - `ParentGateChallenge` (`generateParentGateChallenge`) gates external browser/Play Store links (Privacy Policy, Rate on Google Play via `ExternalLinkLauncher`) behind a multiplication check (`6..9 x 6..9`).
+- **Entry Point & Splash (`MainActivity.kt`):**
+  - Calls `installSplashScreen()`, enables edge-to-edge, and holds `splashScreen.setKeepOnScreenCondition { !firstFrameReady }` while `SettingsRepository.settings.first()` resolves (`FIRST_READ_TIMEOUT_MS = 1000L` via `withTimeoutOrNull`).
+  - Passes `initialSettings` into `MathXRayApp` so saved theme, palette, and dynamic color apply on frame 1 without flash.
+- **Persistence (`data/SettingsRepository.kt`):**
+  - Single-instance Preferences DataStore (`settings`) storing 10 keys (`theme_mode`, `dynamic_color` default `false`, `digit_range` default `Three`, `sound_effects` default `true`, `color_palette` default `Playroom`, `sound_pack` default `Marimba`, `quiz_mode` default `false`, `solved_count`, `quiz_solved_count`, `unlocked_stickers`), with `IOException` fallback.
+  - Constructor accepts `DataStore<Preferences>` directly for JVM unit testing.
+- **Domain (`domain/`):**
+  - Pure Kotlin with zero Android dependencies: `SubtractionModel`, `AdditionModel`, `SubtractionDisplayState`, `AdditionDisplayState`, `StepKind`, `ActivePlace`, `LessonAction`, `LessonSummary`, `RandomProblem`, `QuizModel` ("Try It!" prompts), `StickerCollection` (8 `MathSticker`s via `evaluateNewStickers`), `ParentGate`, and `Settings` (`ThemeMode`, `DigitRange`, `ColorPalette`, `SoundPack`).
+- **Audio (`audio/`):**
+  - `ClassroomSoundSynth` synthesizes 22,050 Hz mono 16-bit PCM waveforms for 3 packs (`Marimba`, `Arcade`, `ToyPop`) played via `ClassroomSoundPlayer` (`AudioTrack`).
+  - `LessonTtsSpeaker` / `AndroidLessonTtsSpeaker` wraps offline Android `TextToSpeech` for step narration and degrades to a no-op if unavailable.
+- **UI & Themes (`ui/`):**
+  - `MathXRayApp` manages `NavigationBar` / `NavigationRail` (`>= 600.dp`), `AboutScreen`, `SubtractionScreen`, `AdditionScreen`, and `SettingsScreen`; `util/AppVersionInfo.kt` reads `PackageManager`.
+  - Components: `LessonScaffold`, `BaseTenBlocks`, `BuddyMascot`, `ChallengeSheet`, `FinishConfetti`, `StickerTrayDialog`, `XRayEffectsOverlay`, `InputCard`, `NumFieldInput`, `LessonCopy`, `LessonPanel`, `NumericalView*`, `DrawingView*`, `ProofDrawing`, `StrikeThrough`.
+  - `ui/theme/` defines 4 WCAG-verified `ColorPalette`s (`Playroom`, `XRayLab`, `SunnyStudio`, `Ocean`) with `ExtendedColors`, `Shape`, and `MathTypography` (Nunito + JetBrains Mono).
+- **ProGuard & Guards:** `app/proguard-rules.pro` keeps `MainActivity` and `SourceFile,LineNumberTable`. `StringLiteralGuardTest`, `BrandColorSchemeTest`, `ThemeContrastTest`, `SplashParityTest`, and `EdgeToEdgeConfigTest` enforce UX invariants on the JVM.
+- **Roadmap:** Active roadmap and locked product decisions live in [`docs/ROADMAP.md`](docs/ROADMAP.md) (historical notes in `docs/AUDIT.md`, `docs/AUDIT_RESUME.md`, `IMPROVEMENTS.md`).
 
-## Agent Workflow & Tooling
+## Release & Emulator Pointer
 
-- **Use subagents as needed:** Delegate parallel codebase research, independent code/architecture reviews, or multi-file analysis to subagents to keep the main context focused; pass bounded scope and concrete deliverables.
-- **Use the `android` CLI when needed:** Use `android docs`, `android preview`, `android analyze`, `android emulator`/`device`/`run`/`install`, and `android screen`/`layout`/`input` proactively.
-- **Use the `Pixel_10` emulator for testing as needed:** Verify UI changes, accessibility, large font scale (`2.0x`), reduced motion (`animator_duration_scale == 0`), and R8-minified release builds on `Pixel_10` before shipping. Always pass `-s emulator-5560` and use `-read-only` for parallel instances.
-- **Always prefer local CI/CD steps over GitHub Actions whenever possible:** Run verification, builds, emulator tests, releases, and promotion locally via `/Users/guy/dev/android/cicd` (`rex/pipeline.lua` and `scripts/local-*.sh`) rather than GitHub Actions.
-- **Dependencies:** Never downgrade library versions; only upgrade. Before adding or updating any dependency (Kotlin, Jetpack, Android API, AGP, etc.), look up the latest version online via search or official docs.
-
-## Android & UX Best Practices
-
-Follow workspace skills `android-ux-design` (Material 3 tokens, typography, tonal colors, contrast, adaptive layouts, motion, testable UX guards) and `android-compose-ui` (state hoisting, stability, recomposition, semantics):
-- Keep unidirectional data flow with pure, testable domain helpers and immutable display states.
-- Ensure `>= 48.dp x 48.dp` touch targets, non-color-only state cues, WCAG contrast (`>= 4.5:1` body/labels, `>= 3.0:1` large text/icons/borders), `2.0x` font scale, reduced-motion (`animator_duration_scale == 0`), and TalkBack semantics.
-- Keep user-visible strings, plurals, and content descriptions in `res/values/strings.xml` using XML entities (`&#169;`, `&#8211;`, `&#8230;`); never leak raw exceptions into UI.
-- Maintain explicit `app/proguard-rules.pro` keep rules, `targetSdk >= 36`, 16 KB ELF alignment, `ndk.debugSymbolLevel = "SYMBOL_TABLE"`, and clean semantic `versionName` (never commit hashes).
-
-## Architecture
-
-- **Entry point (`MainActivity.kt`):** Enables edge-to-edge and holds the first frame via `OnPreDrawListener` (with a `1000L` ms timeout) until `SettingsRepository.settings.first()` resolves, so saved Light/Dark and dynamic color settings apply on the first frame without flashing defaults. Passes `WindowSizeClass` (`calculateWindowSizeClass`) and `initialSettings` into `MathXRayApp`.
-- **Domain (`domain/`):** Pure Kotlin, no Android dependencies.
-  - `SubtractionModel.kt`, `AdditionModel.kt`, `StepKind.kt`: step models and `generateSteps(top, bottom)` producing ordered 3-5 step lessons covering ones and tens regrouping/carrying.
-  - `SubtractionDisplayState.kt`, `AdditionDisplayState.kt`: pure display-state derivation for the numerical and drawing views.
-  - `RandomProblem.kt`: problem generators and range-fitting helpers (`fitSubtractionToRange`, `fitAdditionToRange`).
-  - `Settings.kt`: `ThemeMode` (`System`, `Light`, `Dark`) and `DigitRange` (`One` 1-9, `Two` 10-99, `Three` 100-999) enums with stable storage tokens.
-- **Data (`data/SettingsRepository.kt`):** Single-instance Preferences DataStore (`settings`) storing `theme_mode`, `dynamic_color` (default `true`), and `digit_range` (default `Three`), with `IOException` fallback to defaults. Constructor accepts a `DataStore<Preferences>` directly for JVM unit testing.
-- **UI (`ui/`):**
-  - `MathXRayApp.kt`: root composable owning tab selection (`Subtract`, `Add`, `Settings`), per-tab inputs and step state via `rememberSaveable` + `rememberSaveableStateHolder`, DataStore writes, and `Scaffold` with `TopAppBar` (plus Randomize action) and `NavigationBar`.
-  - `ui/screens/`: `SubtractionScreen`, `AdditionScreen`, `SettingsScreen`.
-  - `ui/components/`: `LessonScaffold` (adaptive compact-height and tablet/foldable layout switching), `InputCard`, `NumFieldInput`, `NumericalView`, `NumericalViewAdd`, `DrawingView`, `DrawingViewAdd`, `LessonPanel`, `StrikeThrough`.
-  - `ui/theme/`: `Color.kt`, `Theme.kt` (`MathXRayTheme` syncing `SystemBarStyle.auto` with active dark/light mode), `Type.kt`, `MathTypography.kt`.
-
-## Testing
-
-- **JVM unit tests (`app/src/test`, `./gradlew testDebugUnitTest`):** `SubtractionModelTest`, `AdditionModelTest`, `SubtractionDisplayStateTest`, `AdditionDisplayStateTest`, `RandomProblemTest`, `SettingsRepositoryTest`, `NumFieldInputTest`, `ThemeContrastTest` (with `ContrastRatio.kt`).
-- **Instrumented tests (`app/src/androidTest`):** `LayoutResilienceTest`, `ExampleInstrumentedTest`. Run on `Pixel_10` via `-s emulator-5560`.
-
-## Build, versioning and release
-
-- `versionCode` / `versionName` default to `1` / `"1.0"` in `app/build.gradle.kts` and are overridden by `-PversionCode`/`-PversionName` or `VERSION_CODE`/`VERSION_NAME` env vars. Always use clean semantic `versionName` (never commit hashes - see `../../cicd/AGENTS.md`).
-- Release builds enable R8 (`isMinifyEnabled = true`), resource shrinking (`isShrinkResources = true`), `ndk.debugSymbolLevel = "SYMBOL_TABLE"`, and fail the build if `targetSdk < 36` (Play policy gate in `app/build.gradle.kts`). Debug builds enable pseudolocales (`en-XA`, `ar-XB`).
-- Local signing reads `keystore.properties` (git-ignored) or `ANDROID_KEYSTORE_*` env vars; without them the release build is unsigned. Never commit keystores, `keystore.properties`, or service-account files.
-- Gradle Play Publisher (`com.github.triplet.play`) is configured for keyless ADC auth (`internal` track, `COMPLETED`, app bundles). `app/src/main/play/release-notes/` is git-ignored.
-- `app/build.gradle.kts` enables Play-readiness gates (`targetSdk >= 36`), R8 + resource shrinking, `SYMBOL_TABLE`, and `core-splashscreen` (`Theme.MathXRay.Starting`).
-- Dependency versions live in `gradle/libs.versions.toml`. Dependabot is configured in `.github/dependabot.yml`; GitHub Actions in `.github/workflows/ci.yml` are pinned by commit SHA.
-
-## Release and CI/CD (linked repos)
-
-This repo does not hold the release tooling. **Always prefer local CI/CD steps (`rex/pipeline.lua` + `scripts/local-*.sh`) over GitHub Actions whenever possible.**
-
-- CI/CD hub: `/Users/guy/dev/android/cicd` (app alias `mathxray` in `cicd/apps.json`, GCP project `happypuppy-play-cicd`, service accounts `play-ci-testing` and `play-ci-production`, keyless `gcloud` ADC impersonation). Read before any Play or release work:
-  - `cicd/app-state.md`: living source of truth (MathXRay is tracked as Pilot 2 / not yet on Play).
-  - `cicd/AGENTS.md`: workspace rules (clean semver `versionName`, local-first CI/CD policy).
-  - `cicd/10-use-case-new-app.md`: first-time Play Console setup for a new app.
-  - `cicd/14-local-and-self-hosted-pipelines.md` and `cicd/release-log.md`.
-- Sibling apps on the same pipeline:
-  - `SimpleDayCounter` (`com.happypuppy.daycounter`, alias `daycounter`) at `/Users/guy/dev/android/prod/SimpleDayCounter`
-  - `SpeechTimer_Jetpack` (`com.happypuppy.toastmasterstimer`, alias `speechtimer`) at `/Users/guy/dev/android/prod/SpeechTimer_Jetpack`
-  - `MemoryLights` (`com.happypuppy.memorylights`, alias `memorylights`) at `/Users/guy/dev/android/prod/MemoryLights`
-  - `SimpleRandomReminders` (`com.happypuppy.simplerandomreminders`, alias `randomreminders`) at `/Users/guy/dev/android/prod/SimpleRandomReminders`
-- Run local CI/CD from the hub directory:
-
-```bash
-cd /Users/guy/dev/android/cicd
-scripts/local-ci.sh --app mathxray
-rex do /Users/guy/dev/android/cicd/rex/pipeline.lua app=mathxray mode=verify
-```
-
-- Rules: Uploading to Play, promoting, or changing a rollout is outward-facing - only with the owner's explicit yes. Release from a clean, merged `main` unless the owner says otherwise.
-
-## Known gaps
-
-- Active v1.0 launch roadmap, locked product decisions, and multi-session resume state live in [`docs/ROADMAP.md`](docs/ROADMAP.md) (read it at the start of every session).
-- Historical audit notes remain in [`docs/AUDIT.md`](docs/AUDIT.md), [`docs/AUDIT_RESUME.md`](docs/AUDIT_RESUME.md), and [`IMPROVEMENTS.md`](IMPROVEMENTS.md).
-- Play Console new-app onboarding (upload keystore generation, Create app, App content declarations, and first manual AAB upload with Google-generated Play App Signing) is still pending before first release.
+- **Alias:** `mathxray` | **Package:** `com.happypuppy.mathx_ray` | **Canonical `Pixel_10` port:** `emulator-5560`
+- **Local CI/CD & release:** `cd /Users/guy/dev/android/cicd && rex do rex/pipeline.lua app=mathxray mode=verify` (or `scripts/local-ci.sh --app mathxray`)
+- **Workspace rules & live Play status:** `/Users/guy/dev/android/cicd/AGENTS.md` and `/Users/guy/dev/android/cicd/app-state.md`
