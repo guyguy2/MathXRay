@@ -19,10 +19,10 @@ Math X-Ray
 ### Short description (70 / 80 chars)
 See `short_desc.txt`.
 
-### Full description (~2,310 / 4,000 chars)
+### Full description (~2,720 / 4,000 chars)
 See `full_desc.txt`.
 
-### Release notes for `1.0.0 (1)` (325 / 500 chars)
+### Release notes for `1.1.0 (2)` (453 / 500 chars)
 See `release_notes.txt`.
 
 ---

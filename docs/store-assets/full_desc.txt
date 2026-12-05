@@ -13,7 +13,9 @@ WHAT IT DOES
 - Synced X-Ray column spotlight: The active Ones, Tens, or Hundreds column highlights across both the numbers and the base-ten blocks at the same time.
 - Tricky skills made easy: Use the Challenges picker to practice No Regroup, Borrow Once, Double Regroup, Across Zero (like 403 - 156), or Carry to 1,000 - or tap Randomize for a fresh problem anytime.
 - 1-, 2-, or 3-digit practice: Switch between Easy, Medium, and Hard in Settings to match what your learner is working on.
-- Gentle classroom sound effects: Soft synthesized marimba pops, regroup chimes, and a finish celebration fanfare (easy to toggle off in Settings).
+- 3 classroom sound packs & Read-Aloud voice: Choose Marimba, Arcade, or Toy Pop sound effects plus optional offline Read-Aloud narration (easy to toggle in Settings).
+- Interactive "Try It!" Quiz & Buddy Stickers: Practice solving problems independently in Quiz mode and earn 8 collectible Buddy Stickers as skills grow.
+- 4 vibrant color themes & playful visual feedback: Switch between Playroom, X-Ray Lab, Sunny Studio, and Ocean themes with synced place-value hues, an X-Ray scan beam, regroup particle bursts, tappable bouncing blocks, and finish confetti.
 - Adaptive & accessible design: Stacks cleanly on phones, splits side-by-side on tablets and foldables, supports Light/Dark/System themes + Material You, large text (200% font scale), TalkBack, and Reduced Motion.
 
 100% OFFLINE & AD-FREE
