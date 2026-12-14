@@ -31,10 +31,10 @@ android {
         // CI passes -PversionCode=NNN / -PversionName=... (or VERSION_CODE / VERSION_NAME env).
         versionCode = (project.findProperty("versionCode") as String?)?.toInt()
             ?: System.getenv("VERSION_CODE")?.toInt()
-            ?: 1
+            ?: 3
         versionName = (project.findProperty("versionName") as String?)
             ?: System.getenv("VERSION_NAME")
-            ?: "1.0"
+            ?: "1.1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

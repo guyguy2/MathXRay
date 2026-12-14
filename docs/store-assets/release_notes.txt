@@ -1,6 +1,2 @@
-Math X-Ray 1.1.0:
-- 4 vibrant color themes (Playroom, X-Ray Lab, Sunny Studio, Ocean) with synced place-value hues
-- Flying regroup/carry particle bursts, X-Ray scan beam, tappable bouncing blocks, and full-screen confetti
-- 3 classroom sound packs (Marimba, Arcade, Toy Pop) plus Read-Aloud voice
-- Interactive "Try It!" Quiz mode and 8 collectible Buddy Stickers
-- Updated About screen with Happy Puppy Apps branding and parent-gated Play Store rating
+Math X-Ray 1.1.1:
+- Added Happy Puppy Apps branding to the startup splash screen
