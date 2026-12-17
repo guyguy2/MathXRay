@@ -88,18 +88,26 @@ class ThemeContrastTest {
     }
 
     @Test fun `proof place labels use at least 12sp`() {
-        assertTrue(PlaceColumnLabel.fontSize >= 12.sp)
+        val mathType = buildMathTypography(
+            androidx.compose.ui.text.font.FontFamily.SansSerif,
+            androidx.compose.ui.text.font.FontFamily.Monospace,
+        )
+        assertTrue(mathType.placeColumnLabel.fontSize >= 12.sp)
     }
 
     @Test fun `bundled typography uses Nunito and JetBrains Mono`() {
-        assertEquals(NunitoFontFamily, Typography.headlineLarge.fontFamily)
-        assertEquals(NunitoFontFamily, Typography.bodyLarge.fontFamily)
-        assertEquals(NunitoFontFamily, Typography.labelSmall.fontFamily)
-        assertEquals(NunitoFontFamily, PlaceColumnLabel.fontFamily)
-        assertEquals(MathMonoFontFamily, BigDigit.fontFamily)
-        assertEquals(MathMonoFontFamily, SmallLabel.fontFamily)
-        assertEquals("tnum", BigDigit.fontFeatureSettings)
-        assertEquals("tnum", SmallLabel.fontFeatureSettings)
+        val nunito = androidx.compose.ui.text.font.FontFamily.SansSerif
+        val mono = androidx.compose.ui.text.font.FontFamily.Monospace
+        val typography = buildTypography(nunito)
+        val mathType = buildMathTypography(nunito, mono, typography)
+        assertEquals(nunito, typography.headlineLarge.fontFamily)
+        assertEquals(nunito, typography.bodyLarge.fontFamily)
+        assertEquals(nunito, typography.labelSmall.fontFamily)
+        assertEquals(nunito, mathType.placeColumnLabel.fontFamily)
+        assertEquals(mono, mathType.bigDigit.fontFamily)
+        assertEquals(mono, mathType.smallLabel.fontFamily)
+        assertEquals("tnum", mathType.bigDigit.fontFeatureSettings)
+        assertEquals("tnum", mathType.smallLabel.fontFeatureSettings)
     }
 
     @Test fun `all palette light and dark text pairs meet 4_5 to 1`() {

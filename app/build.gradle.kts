@@ -112,6 +112,7 @@ play {
 }
 
 dependencies {
+    implementation(project(":shared"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -140,4 +141,8 @@ dependencies {
 
 configurations.matching { it.name.contains("AndroidTest") }.configureEach {
     exclude(group = "com.google.guava", module = "listenablefuture")
+}
+
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn(":shared:testAndroidHostTest")
 }

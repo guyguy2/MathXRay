@@ -38,7 +38,7 @@ class EdgeToEdgeConfigTest {
     }
 
     @Test fun `root Scaffold unions displayCutout insets for landscape edge-to-edge`() {
-        val appSource = File("src/main/java/com/happypuppy/mathx_ray/ui/MathXRayApp.kt").readText()
+        val appSource = File("../shared/src/commonMain/kotlin/com/happypuppy/mathx_ray/ui/MathXRayApp.kt").readText()
         assertTrue(
             "MathXRayApp root Scaffold must include WindowInsets.displayCutout",
             "WindowInsets.displayCutout" in appSource,

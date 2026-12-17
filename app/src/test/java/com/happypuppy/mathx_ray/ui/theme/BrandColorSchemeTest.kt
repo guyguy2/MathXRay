@@ -143,25 +143,35 @@ class BrandColorSchemeTest {
     }
 
     @Test fun `typography defines custom fonts, explicit line heights, tracking, and weights`() {
+        val nunitoFont = FontFamily.SansSerif
+        val monoFont = FontFamily.Monospace
+        val typography = buildTypography(nunitoFont)
+        val mathTypography = buildMathTypography(nunitoFont, monoFont, typography)
+
+        val fontDir = java.io.File("../shared/src/commonMain/composeResources/font")
+        assertTrue("nunito_variable.ttf missing", java.io.File(fontDir, "nunito_variable.ttf").isFile)
+        assertTrue("nunito_italic_variable.ttf missing", java.io.File(fontDir, "nunito_italic_variable.ttf").isFile)
+        assertTrue("jetbrains_mono_variable.ttf missing", java.io.File(fontDir, "jetbrains_mono_variable.ttf").isFile)
+
         val uiStyles = listOf(
-            "displayLarge" to Typography.displayLarge,
-            "displayMedium" to Typography.displayMedium,
-            "displaySmall" to Typography.displaySmall,
-            "headlineLarge" to Typography.headlineLarge,
-            "headlineMedium" to Typography.headlineMedium,
-            "headlineSmall" to Typography.headlineSmall,
-            "titleLarge" to Typography.titleLarge,
-            "titleMedium" to Typography.titleMedium,
-            "titleSmall" to Typography.titleSmall,
-            "bodyLarge" to Typography.bodyLarge,
-            "bodyMedium" to Typography.bodyMedium,
-            "bodySmall" to Typography.bodySmall,
-            "labelLarge" to Typography.labelLarge,
-            "labelMedium" to Typography.labelMedium,
-            "labelSmall" to Typography.labelSmall,
+            "displayLarge" to typography.displayLarge,
+            "displayMedium" to typography.displayMedium,
+            "displaySmall" to typography.displaySmall,
+            "headlineLarge" to typography.headlineLarge,
+            "headlineMedium" to typography.headlineMedium,
+            "headlineSmall" to typography.headlineSmall,
+            "titleLarge" to typography.titleLarge,
+            "titleMedium" to typography.titleMedium,
+            "titleSmall" to typography.titleSmall,
+            "bodyLarge" to typography.bodyLarge,
+            "bodyMedium" to typography.bodyMedium,
+            "bodySmall" to typography.bodySmall,
+            "labelLarge" to typography.labelLarge,
+            "labelMedium" to typography.labelMedium,
+            "labelSmall" to typography.labelSmall,
         )
         uiStyles.forEach { (name, style) ->
-            assertEquals("$name should use NunitoFontFamily", NunitoFontFamily, style.fontFamily)
+            assertEquals("$name should use Nunito font family", nunitoFont, style.fontFamily)
             assertNotEquals("$name should not use FontFamily.Default", FontFamily.Default, style.fontFamily)
             assertEquals("$name must leave color unspecified", Color.Unspecified, style.color)
             assertTrue("$name must define lineHeight in sp", style.lineHeight.isSp)
@@ -175,13 +185,13 @@ class BrandColorSchemeTest {
         }
 
         val mathStyles = listOf(
-            "BigDigit" to BigDigit,
-            "SmallLabel" to SmallLabel,
-            "MathOperator" to MathOperator,
-            "MathInput" to MathInput,
+            "BigDigit" to mathTypography.bigDigit,
+            "SmallLabel" to mathTypography.smallLabel,
+            "MathOperator" to mathTypography.mathOperator,
+            "MathInput" to mathTypography.mathInput,
         )
         mathStyles.forEach { (name, style) ->
-            assertEquals("$name should use MathMonoFontFamily", MathMonoFontFamily, style.fontFamily)
+            assertEquals("$name should use MathMono font family", monoFont, style.fontFamily)
             assertEquals("$name must keep tabular numerals (tnum)", "tnum", style.fontFeatureSettings)
         }
     }

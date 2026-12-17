@@ -23,5 +23,6 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Math X-Ray"
+include(":shared")
 include(":app")
  

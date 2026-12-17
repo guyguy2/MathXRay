@@ -94,3 +94,14 @@ Thumbs.db
 
 # Local icon design candidates
 mathxray-icons/
+
+# iOS / Xcode
+xcuserdata/
+*.xcuserstate
+DerivedData/
+iosApp/Configuration/LocalSigning.xcconfig
+*.p8
+*.mobileprovision
+*.ipa
+*.xcarchive
+*.dSYM
