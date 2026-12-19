@@ -1,5 +1,7 @@
 Math X-Ray turns the standard addition and subtraction algorithms into something kids can actually see.
 
+100% offline-first and ad-free - no ads, no accounts, and no internet required.
+
 Every problem is shown two ways at once: the familiar pencil-and-paper layout on top, and an "X-Ray" proof drawing right beside it made of tactile 10x10 hundreds-flats, 10-segment tens-sticks, and ones-dots. Watch a digit get crossed out, a stick trade into ten dots, a carry hop into the next column, and the answer fall into place - one clear step at a time.
 
 WHO IT'S FOR
