@@ -3,6 +3,7 @@ package com.happypuppy.mathx_ray.ui.screens
 import com.happypuppy.mathx_ray.resources.Res
 import com.happypuppy.mathx_ray.resources.about_back
 import com.happypuppy.mathx_ray.resources.about_copyright
+import com.happypuppy.mathx_ray.resources.about_families_note
 import com.happypuppy.mathx_ray.resources.about_licenses_close
 import com.happypuppy.mathx_ray.resources.about_privacy_policy
 import com.happypuppy.mathx_ray.resources.about_rate_app
@@ -240,6 +241,15 @@ fun AboutScreen(
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = stringResource(Res.string.about_families_note),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
 
                 Spacer(modifier = Modifier.height(24.dp))
 

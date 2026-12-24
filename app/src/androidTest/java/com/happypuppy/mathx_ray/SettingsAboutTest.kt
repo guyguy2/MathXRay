@@ -26,7 +26,8 @@ class SettingsAboutTest {
         rule.onNodeWithText(versionLabel).performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("About Math X-Ray").performClick()
 
-        rule.onNodeWithText("Offline-first \u00B7 Families safe").assertIsDisplayed()
+        rule.onNodeWithText("Offline \u00B7 Ad-free \u00B7 No data collected").assertIsDisplayed()
+        rule.onNodeWithText("Families safe").assertIsDisplayed()
         rule.onNodeWithText(versionLabel).assertIsDisplayed()
         rule.onNodeWithText("Privacy Policy").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Rate on Google Play").performScrollTo().assertIsDisplayed()

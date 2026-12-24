@@ -223,7 +223,8 @@
     <string name="settings_about_row_title">About Math X-Ray</string>
     <string name="about_title">About</string>
     <string name="about_back">Back to Settings</string>
-    <string name="about_trust_badge">Offline-first &#183; Families safe</string>
+    <string name="about_trust_badge">Offline &#183; Ad-free &#183; No data collected</string>
+    <string name="about_families_note">Families safe</string>
     <string name="about_privacy_policy">Privacy Policy</string>
     <string name="about_rate_app">Rate on Google Play</string>
     <string name="about_licenses_close">Close</string>
@@ -234,7 +235,7 @@
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_tagline">Visual subtraction and addition with proof drawings.</string>
     <string name="settings_about_privacy_title">Privacy</string>
-    <string name="settings_about_privacy_body">Math X-Ray stores your preferences on this device. Android can back them up or transfer them according to your system settings.</string>
+    <string name="settings_about_privacy_body">Math X-Ray runs offline, is ad-free, and stores your preferences on this device. Android can back them up or transfer them according to your system settings.</string>
     <string name="settings_about_privacy_policy_link">Read full Privacy Policy</string>
     <string name="parent_gate_title">Parents &amp; Guardians</string>
     <string name="parent_gate_prompt">Ask a grown-up before opening an external webpage. Solve to open the Privacy Policy:</string>
