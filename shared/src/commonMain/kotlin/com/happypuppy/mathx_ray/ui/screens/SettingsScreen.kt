@@ -105,10 +105,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -136,6 +139,8 @@ import androidx.compose.ui.unit.dp
 import com.happypuppy.mathx_ray.audio.LocalSoundPlayer
 import com.happypuppy.mathx_ray.domain.ColorPalette
 import com.happypuppy.mathx_ray.domain.DigitRange
+import com.happypuppy.mathx_ray.domain.PARENT_GATE_MAX_ATTEMPTS
+import com.happypuppy.mathx_ray.domain.PARENT_GATE_RETRY_COOLDOWN_MS
 import com.happypuppy.mathx_ray.domain.ParentGateChallenge
 import com.happypuppy.mathx_ray.domain.SoundPack
 import com.happypuppy.mathx_ray.domain.ThemeMode
@@ -148,6 +153,7 @@ import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import com.happypuppy.mathx_ray.ui.theme.PracticeRangeCaption
 import com.happypuppy.mathx_ray.ui.theme.colorSchemeFor
 import com.happypuppy.mathx_ray.ui.theme.darkModeCardBorder
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 const val PRIVACY_POLICY_URL = "https://guyguy2.github.io/MathXRay/privacy.html"
@@ -336,19 +342,21 @@ fun SettingsScreen(
                 }
 
                 SettingsSection(title = stringResource(Res.string.settings_section_support)) {
-                    SettingsActionRow(
-                        title = stringResource(
-                            if (PlatformConfig.isIos) Res.string.settings_rate_app_ios
-                            else Res.string.settings_rate_app,
-                        ),
-                        subtitle = stringResource(
-                            if (PlatformConfig.isIos) Res.string.settings_rate_app_subtitle_ios
-                            else Res.string.settings_rate_app_subtitle,
-                        ),
-                        icon = Icons.Outlined.StarOutline,
-                        onClick = { showRateParentGate = true },
-                    )
-                    SettingsDivider()
+                    if (PlatformConfig.supportsStoreReview || onOpenRateApp != null) {
+                        SettingsActionRow(
+                            title = stringResource(
+                                if (PlatformConfig.isIos) Res.string.settings_rate_app_ios
+                                else Res.string.settings_rate_app,
+                            ),
+                            subtitle = stringResource(
+                                if (PlatformConfig.isIos) Res.string.settings_rate_app_subtitle_ios
+                                else Res.string.settings_rate_app_subtitle,
+                            ),
+                            icon = Icons.Outlined.StarOutline,
+                            onClick = { showRateParentGate = true },
+                        )
+                        SettingsDivider()
+                    }
                     SettingsActionRow(
                         title = stringResource(Res.string.settings_about_row_title),
                         subtitle = stringResource(Res.string.settings_about_version, versionInfo),
@@ -481,15 +489,39 @@ private fun ColorPalettePickerRow(
     }
 }
 
+private val ParentGateChallengeSaver = listSaver<ParentGateChallenge, Int>(
+    save = { listOf(it.left, it.right) + it.choices },
+    restore = { saved ->
+        ParentGateChallenge(
+            left = saved[0],
+            right = saved[1],
+            choices = saved.drop(2),
+        )
+    },
+)
+
 @Composable
 fun ParentGateDialog(
     onPassed: () -> Unit,
     onDismiss: () -> Unit,
     destination: ParentGateDestination = ParentGateDestination.PrivacyPolicy,
     initialChallenge: ParentGateChallenge = remember { generateParentGateChallenge() },
+    cooldownMillis: Long = PARENT_GATE_RETRY_COOLDOWN_MS,
+    maxAttempts: Int = PARENT_GATE_MAX_ATTEMPTS,
 ) {
-    var challenge by remember { mutableStateOf(initialChallenge) }
-    var wrongAttempt by remember { mutableStateOf(false) }
+    var challenge by rememberSaveable(stateSaver = ParentGateChallengeSaver) {
+        mutableStateOf(initialChallenge)
+    }
+    var wrongAttempts by rememberSaveable { mutableIntStateOf(0) }
+    var coolingDown by remember { mutableStateOf(false) }
+
+    LaunchedEffect(wrongAttempts) {
+        if (wrongAttempts > 0 && cooldownMillis > 0L) {
+            coolingDown = true
+            delay(cooldownMillis)
+            coolingDown = false
+        }
+    }
 
     val promptRes = if (destination == ParentGateDestination.PlayStore) {
         if (PlatformConfig.isIos) Res.string.parent_gate_prompt_app_store
@@ -518,7 +550,7 @@ fun ParentGateDialog(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        text = if (wrongAttempt) {
+                        text = if (wrongAttempts > 0) {
                             stringResource(Res.string.parent_gate_try_again)
                         } else {
                             stringResource(promptRes)
@@ -538,13 +570,25 @@ fun ParentGateDialog(
                     val choiceButton: @Composable (Int, Modifier) -> Unit = { option, buttonModifier ->
                         FilledTonalButton(
                             onClick = {
+                                if (coolingDown) return@FilledTonalButton
                                 if (option == challenge.answer) {
                                     onPassed()
                                 } else {
-                                    wrongAttempt = true
-                                    challenge = generateParentGateChallenge()
+                                    val nextWrongAttempts = wrongAttempts + 1
+                                    if (nextWrongAttempts >= maxAttempts) {
+                                        onDismiss()
+                                    } else {
+                                        if (cooldownMillis > 0L) {
+                                            coolingDown = true
+                                        }
+                                        wrongAttempts = nextWrongAttempts
+                                        challenge = generateParentGateChallenge(
+                                            exclude = challenge.left to challenge.right,
+                                        )
+                                    }
                                 }
                             },
+                            enabled = !coolingDown,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = buttonModifier.heightIn(min = 48.dp),
                         ) {

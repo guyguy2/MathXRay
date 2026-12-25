@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 // Playroom (Canonical brand colors)
 val Indigo50 = Color(0xFFEEF2FF)
 val Indigo100 = Color(0xFFE0E7FF)
+internal val Indigo400 = Color(0xFF818CF8)
 val Indigo500 = Color(0xFF6366F1)
 internal val DarkPrimaryIndigo = Color(0xFF5F62ED)
 val Indigo600 = Color(0xFF4F46E5)
@@ -57,6 +58,7 @@ internal val DarkSurfaceHigh = Color(0xFF273549)
 // Celebration / Buddy accent tones
 internal val Gold400 = Color(0xFFFBBF24)
 internal val Pink400 = Color(0xFFF472B6)
+internal val Rose700 = Color(0xFFBE123C)
 
 // X-Ray Lab palette tokens
 internal val XRayCyan700 = Color(0xFF0369A1)

@@ -72,6 +72,7 @@ import com.happypuppy.mathx_ray.domain.numericalSummary
 import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.theme.BigDigit
 import com.happypuppy.mathx_ray.ui.theme.LocalExtendedColors
+import com.happypuppy.mathx_ray.ui.theme.LocalIsDarkTheme
 import com.happypuppy.mathx_ray.ui.theme.LocalReducedMotion
 import com.happypuppy.mathx_ray.ui.theme.MathCardElevation
 import com.happypuppy.mathx_ray.ui.theme.MathOperator
@@ -99,6 +100,12 @@ internal fun QuizQuestionDigitSlot() {
     )
 }
 
+internal fun spotlightFillAlpha(level: SpotlightLevel, darkTheme: Boolean): Float = when (level) {
+    SpotlightLevel.None -> 0f
+    SpotlightLevel.Primary -> if (darkTheme) 0.16f else 0.08f
+    SpotlightLevel.Secondary -> if (darkTheme) 0.07f else 0.04f
+}
+
 internal fun DrawScope.drawColumnSpotlight(
     slotWidthPx: Float,
     place: MathPlace,
@@ -106,6 +113,7 @@ internal fun DrawScope.drawColumnSpotlight(
     alphaMultiplier: Float,
     fillColor: Color,
     borderColor: Color,
+    darkTheme: Boolean,
 ) {
     if (level == SpotlightLevel.None || alphaMultiplier <= 0f) return
     val columnFromRight = when (place) {
@@ -119,7 +127,7 @@ internal fun DrawScope.drawColumnSpotlight(
     if (leftEdge < 0f) return
     val inset = 2.dp.toPx()
     val corner = CornerRadius(10.dp.toPx(), 10.dp.toPx())
-    val fillAlpha = (if (level == SpotlightLevel.Primary) 0.16f else 0.07f) * alphaMultiplier
+    val fillAlpha = spotlightFillAlpha(level, darkTheme) * alphaMultiplier
     val strokeAlpha = (if (level == SpotlightLevel.Primary) 0.65f else 0.32f) * alphaMultiplier
     drawRoundRect(
         color = fillColor.copy(alpha = fillAlpha),
@@ -143,6 +151,7 @@ internal fun Modifier.numericalColumnSpotlight(
     places: List<MathPlace>,
 ): Modifier {
     val reducedMotion = LocalReducedMotion.current
+    val darkTheme = LocalIsDarkTheme.current
     val placeAccents = LocalExtendedColors.current.placeAccent
     val hasSpotlight = active.primary != null || active.secondary != null
     val spotlightAlpha by animateFloatAsState(
@@ -161,6 +170,7 @@ internal fun Modifier.numericalColumnSpotlight(
                 alphaMultiplier = spotlightAlpha,
                 fillColor = accent,
                 borderColor = accent,
+                darkTheme = darkTheme,
             )
         }
     }

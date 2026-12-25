@@ -416,16 +416,20 @@ private fun LessonPanelImpl(
                             modifier = Modifier.size(20.dp),
                         )
                     }
+                    val (pillTextColor, pillContainerColor) = stepCountPillColors(colors)
                     Box(
                         modifier = Modifier
-                            .background(colors.onPrimary.copy(alpha = 0.22f), CircleShape)
+                            .background(pillContainerColor, CircleShape)
                             .padding(horizontal = 10.dp, vertical = 3.dp)
                             .semantics { hideFromAccessibility() },
                     ) {
                         Text(
                             stringResource(Res.string.lesson_step_count, stepIndex + 1, totalSteps),
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = colors.onPrimary,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = pillTextColor,
                         )
                     }
                 }
@@ -458,22 +462,21 @@ private fun LessonPanelImpl(
                         enter = fadeIn(),
                         exit = fadeOut(),
                     ) {
-                        val bounceY = if (reducedMotion) {
-                            0f
+                        val bounceYState = if (reducedMotion) {
+                            null
                         } else {
                             val t = rememberInfiniteTransition(label = "bounce")
-                            val y by t.animateFloat(
+                            t.animateFloat(
                                 initialValue = 0f,
                                 targetValue = -4f,
                                 animationSpec = infiniteRepeatable(tween(500), RepeatMode.Reverse),
                                 label = "bounceY",
                             )
-                            y
                         }
                         Row(
                             modifier = Modifier
                                 .padding(bottom = 2.dp)
-                                .graphicsLayer { translationY = bounceY }
+                                .graphicsLayer { translationY = bounceYState?.value ?: 0f }
                                 .semantics { liveRegion = LiveRegionMode.Polite },
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -752,6 +755,9 @@ private fun StepProgressDots(
         }
     }
 }
+
+internal fun stepCountPillColors(colors: ColorScheme): Pair<Color, Color> =
+    colors.onPrimaryContainer to colors.primaryContainer
 
 private fun finishHeaderIconTint(colors: ColorScheme): Color {
     val green = Emerald300.luminance()

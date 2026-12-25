@@ -15,10 +15,8 @@ import com.happypuppy.mathx_ray.domain.ThemeMode
 import platform.Foundation.NSBundle
 import platform.Foundation.NSLog
 import platform.Foundation.NSURL
-import platform.StoreKit.SKStoreReviewController
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIApplication
-import platform.UIKit.UISceneActivationStateForegroundActive
 import platform.UIKit.UIUserInterfaceStyle
 import platform.UIKit.UIWindow
 import platform.UIKit.UIWindowScene
@@ -28,6 +26,7 @@ private const val APPLE_APP_ID = ""
 actual object PlatformConfig {
     actual val isIos: Boolean = true
     actual val supportsDynamicColor: Boolean = false
+    actual val supportsStoreReview: Boolean = APPLE_APP_ID.isNotBlank()
 }
 
 actual fun logWarning(tag: String, message: String, throwable: Throwable?) {
@@ -88,16 +87,6 @@ actual fun rememberPlatformExternalLinkHandler(): ExternalLinkHandler = remember
         override fun openStoreReview(onError: () -> Unit) {
             if (APPLE_APP_ID.isNotBlank()) {
                 openUrl("https://apps.apple.com/app/id$APPLE_APP_ID?action=write-review", onError)
-                return
-            }
-            val activeScene = UIApplication.sharedApplication.connectedScenes
-                .filterIsInstance<UIWindowScene>()
-                .firstOrNull { it.activationState == UISceneActivationStateForegroundActive }
-                ?: UIApplication.sharedApplication.connectedScenes
-                    .filterIsInstance<UIWindowScene>()
-                    .firstOrNull()
-            if (activeScene != null) {
-                SKStoreReviewController.requestReviewInScene(activeScene)
             } else {
                 onError()
             }

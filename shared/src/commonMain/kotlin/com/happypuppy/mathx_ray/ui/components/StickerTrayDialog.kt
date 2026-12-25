@@ -70,11 +70,18 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.happypuppy.mathx_ray.domain.MathSticker
 import com.happypuppy.mathx_ray.ui.theme.Blue400
+import com.happypuppy.mathx_ray.ui.theme.Blue700
 import com.happypuppy.mathx_ray.ui.theme.Emerald500
+import com.happypuppy.mathx_ray.ui.theme.Emerald700
 import com.happypuppy.mathx_ray.ui.theme.Gold400
-import com.happypuppy.mathx_ray.ui.theme.Indigo500
+import com.happypuppy.mathx_ray.ui.theme.Indigo400
+import com.happypuppy.mathx_ray.ui.theme.Indigo700
+import com.happypuppy.mathx_ray.ui.theme.LocalIsDarkTheme
 import com.happypuppy.mathx_ray.ui.theme.Orange500
+import com.happypuppy.mathx_ray.ui.theme.Orange700
 import com.happypuppy.mathx_ray.ui.theme.Pink400
+import com.happypuppy.mathx_ray.ui.theme.Rose700
+import com.happypuppy.mathx_ray.ui.theme.SunnyAmber700
 
 @Composable
 internal fun MathSticker.localizedTitle(): String = stringResource(
@@ -104,15 +111,28 @@ private fun MathSticker.localizedDescription(): String = stringResource(
     },
 )
 
-private fun MathSticker.accentColor(): Color = when (this) {
-    MathSticker.FirstSpark -> Gold400
-    MathSticker.RegroupRookie -> Emerald500
-    MathSticker.ZeroHero -> Blue400
-    MathSticker.ThousandBuilder -> Indigo500
-    MathSticker.QuizStarter -> Orange500
-    MathSticker.FiveStarSolver -> Pink400
-    MathSticker.QuizChamp -> Gold400
-    MathSticker.TenStarMaster -> Emerald500
+internal fun MathSticker.accentColor(darkTheme: Boolean): Color = if (darkTheme) {
+    when (this) {
+        MathSticker.FirstSpark -> Gold400
+        MathSticker.RegroupRookie -> Emerald500
+        MathSticker.ZeroHero -> Blue400
+        MathSticker.ThousandBuilder -> Indigo400
+        MathSticker.QuizStarter -> Orange500
+        MathSticker.FiveStarSolver -> Pink400
+        MathSticker.QuizChamp -> Gold400
+        MathSticker.TenStarMaster -> Emerald500
+    }
+} else {
+    when (this) {
+        MathSticker.FirstSpark -> SunnyAmber700
+        MathSticker.RegroupRookie -> Emerald700
+        MathSticker.ZeroHero -> Blue700
+        MathSticker.ThousandBuilder -> Indigo700
+        MathSticker.QuizStarter -> Orange700
+        MathSticker.FiveStarSolver -> Rose700
+        MathSticker.QuizChamp -> SunnyAmber700
+        MathSticker.TenStarMaster -> Emerald700
+    }
 }
 
 @Composable
@@ -250,7 +270,7 @@ private fun StickerCard(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             StickerEmblem(
-                accent = sticker.accentColor(),
+                accent = sticker.accentColor(darkTheme = LocalIsDarkTheme.current),
                 unlocked = unlocked,
                 outlineFallback = colors.outline,
             )

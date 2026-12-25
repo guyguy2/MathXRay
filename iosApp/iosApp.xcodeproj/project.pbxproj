@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F543015C899423D4B01CEB2E /* Assets.xcassets */; };
+		4B7E2D19A0C34F8E91A52C11 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 4B7E2D18A0C34F8E91A52C10 /* PrivacyInfo.xcprivacy */; };
 		56B0305B5D3847FC6B326502 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */; };
 		AD3D12E77C91E10570F3A3D7 /* PersistenceSmokeUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A62B4A381A49F30D3D1D0A8 /* PersistenceSmokeUITests.swift */; };
 		C2E8DEE60C80CD8286B5AB59 /* MathXRayApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33B1D840565CB604577AE90C /* MathXRayApp.swift */; };
@@ -26,6 +27,7 @@
 /* Begin PBXFileReference section */
 		323906AFB18147ABEDEBDB38 /* iosAppUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		33B1D840565CB604577AE90C /* MathXRayApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathXRayApp.swift; sourceTree = "<group>"; };
+		4B7E2D18A0C34F8E91A52C10 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		4A62B4A381A49F30D3D1D0A8 /* PersistenceSmokeUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersistenceSmokeUITests.swift; sourceTree = "<group>"; };
 		86038AE1032E284E79B32AD6 /* iosApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = iosApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C117AD187833E2513BD2F553 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -41,6 +43,7 @@
 				CE8509E5A49E4A5CAAEB3ADB /* ContentView.swift */,
 				C117AD187833E2513BD2F553 /* Info.plist */,
 				33B1D840565CB604577AE90C /* MathXRayApp.swift */,
+				4B7E2D18A0C34F8E91A52C10 /* PrivacyInfo.xcprivacy */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -155,6 +158,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				22EA1CB33A17DCC6FC82406D /* Assets.xcassets in Resources */,
+				4B7E2D19A0C34F8E91A52C11 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

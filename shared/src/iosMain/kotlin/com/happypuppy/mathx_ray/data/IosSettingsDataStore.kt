@@ -5,7 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import kotlinx.cinterop.ExperimentalForeignApi
 import okio.Path.Companion.toPath
-import platform.Foundation.NSDocumentDirectory
+import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
 
@@ -16,15 +16,15 @@ private var cachedDataStore: DataStore<Preferences>? = null
 @OptIn(ExperimentalForeignApi::class)
 internal fun iosSettingsDataStore(): DataStore<Preferences> {
     cachedDataStore?.let { return it }
-    val documentsUrl = NSFileManager.defaultManager.URLForDirectory(
-        directory = NSDocumentDirectory,
+    val appSupportUrl = NSFileManager.defaultManager.URLForDirectory(
+        directory = NSApplicationSupportDirectory,
         inDomain = NSUserDomainMask,
         appropriateForURL = null,
         create = true,
         error = null,
     )
-    val basePath = requireNotNull(documentsUrl?.path) {
-        "Unable to resolve iOS NSDocumentDirectory for settings DataStore"
+    val basePath = requireNotNull(appSupportUrl?.path) {
+        "Unable to resolve iOS NSApplicationSupportDirectory for settings DataStore"
     }
     val store = PreferenceDataStoreFactory.createWithPath(
         produceFile = { "$basePath/$SETTINGS_FILE_NAME".toPath() },

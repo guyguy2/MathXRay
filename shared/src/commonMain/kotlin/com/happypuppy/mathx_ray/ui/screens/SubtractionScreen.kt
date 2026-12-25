@@ -6,6 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -22,6 +24,11 @@ import com.happypuppy.mathx_ray.ui.components.InputCard
 import com.happypuppy.mathx_ray.ui.components.LessonPanelWithQuiz
 import com.happypuppy.mathx_ray.ui.components.LessonScaffold
 import com.happypuppy.mathx_ray.ui.components.NumericalView
+
+internal val IntSetSaver = listSaver<Set<Int>, Int>(
+    save = { it.toList() },
+    restore = { it.toSet() },
+)
 
 @Composable
 fun SubtractionScreen(
@@ -45,10 +52,16 @@ fun SubtractionScreen(
     }
     val soundPlayer = LocalSoundPlayer.current
 
-    var solvedSteps by remember(topInput, bottomInput, digitRange, quizMode) {
+    var solvedSteps by rememberSaveable(
+        topInput,
+        bottomInput,
+        digitRange,
+        quizMode,
+        stateSaver = IntSetSaver,
+    ) {
         mutableStateOf(emptySet<Int>())
     }
-    var recordedSolve by remember(topInput, bottomInput, digitRange) {
+    var recordedSolve by rememberSaveable(topInput, bottomInput, digitRange) {
         mutableStateOf(false)
     }
 

@@ -58,9 +58,9 @@ fun DrawingViewAdd(
     val spotlight = stage?.activeColumns(state) ?: ActiveColumns()
     val effectStyle = when (stage) {
         null, AdditionStage.Start -> XRayEffectStyle.None
-        AdditionStage.AddOnes -> if (state.carryOnes > 0) XRayEffectStyle.Carry else XRayEffectStyle.Scan
-        AdditionStage.AddTens -> if (state.carryTens > 0) XRayEffectStyle.Carry else XRayEffectStyle.Scan
-        AdditionStage.AddHundreds -> if (state.carryHundreds > 0) XRayEffectStyle.Carry else XRayEffectStyle.Scan
+        AdditionStage.AddOnes -> if (state.showCarryToTens) XRayEffectStyle.Carry else XRayEffectStyle.Scan
+        AdditionStage.AddTens -> if (state.showCarryToHundreds) XRayEffectStyle.Carry else XRayEffectStyle.Scan
+        AdditionStage.AddHundreds -> if (state.showCarryToThousands) XRayEffectStyle.Carry else XRayEffectStyle.Scan
         AdditionStage.Finish -> XRayEffectStyle.Scan
     }
 

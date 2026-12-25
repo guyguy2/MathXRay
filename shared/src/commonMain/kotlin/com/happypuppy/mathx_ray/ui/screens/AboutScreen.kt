@@ -274,19 +274,21 @@ fun AboutScreen(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             color = MaterialTheme.colorScheme.outlineVariant,
                         )
-                        AboutLinkRow(
-                            title = stringResource(
-                                if (PlatformConfig.isIos) Res.string.about_rate_app_ios
-                                else Res.string.about_rate_app,
-                            ),
-                            icon = Icons.Outlined.StarOutline,
-                            isExternalLink = false,
-                            onClick = { pendingGate = ParentGateDestination.PlayStore },
-                        )
-                        HorizontalDivider(
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                        )
+                        if (PlatformConfig.supportsStoreReview || onOpenRateApp != null) {
+                            AboutLinkRow(
+                                title = stringResource(
+                                    if (PlatformConfig.isIos) Res.string.about_rate_app_ios
+                                    else Res.string.about_rate_app,
+                                ),
+                                icon = Icons.Outlined.StarOutline,
+                                isExternalLink = false,
+                                onClick = { pendingGate = ParentGateDestination.PlayStore },
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                            )
+                        }
                         AboutLinkRow(
                             title = stringResource(Res.string.settings_about_licenses_title),
                             icon = Icons.Outlined.Code,

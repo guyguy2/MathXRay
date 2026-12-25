@@ -9,6 +9,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,7 +53,9 @@ import com.happypuppy.mathx_ray.ui.components.LessonPanel
 import com.happypuppy.mathx_ray.ui.components.NumericalView
 import com.happypuppy.mathx_ray.ui.components.NumericalViewAdd
 import com.happypuppy.mathx_ray.ui.components.StrikeThroughText
+import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
 import com.happypuppy.mathx_ray.ui.screens.SettingsScreen
+import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
 import com.happypuppy.mathx_ray.ui.theme.DarkColorScheme
 import com.happypuppy.mathx_ray.ui.theme.Emerald300
 import com.happypuppy.mathx_ray.ui.theme.LightColorScheme
@@ -283,6 +286,140 @@ class LessonAccessibilityTest {
         checkUnderline("6", "5", 1.5f) {
             NumericalViewAdd(additionDisplayState(987, 654, AdditionStage.Start), 987, 654)
         }
+    }
+
+    @Test
+    fun subtractionAndAdditionDoNotDoubleCountSolveOrLoseQuizProgressOnStateRestore() {
+        var subSolves = 0
+        var addSolves = 0
+        var activeTab by mutableIntStateOf(0)
+        var subStep by mutableIntStateOf(4)
+        var addStep by mutableIntStateOf(1)
+
+        rule.setContent {
+            MathXRayTheme(dynamicColor = false) {
+                val holder = rememberSaveableStateHolder()
+                holder.SaveableStateProvider(key = activeTab) {
+                    when (activeTab) {
+                        0 -> SubtractionScreen(
+                            wide = false,
+                            topInput = 423,
+                            bottomInput = 156,
+                            digitRange = DigitRange.Three,
+                            step = subStep,
+                            onStepChange = { subStep = it },
+                            onTopChange = {},
+                            onBottomChange = {},
+                            onSolveCompleted = { _, _, _ -> subSolves++ },
+                        )
+                        1 -> AdditionScreen(
+                            wide = false,
+                            topInput = 256,
+                            bottomInput = 378,
+                            digitRange = DigitRange.Three,
+                            step = addStep,
+                            onStepChange = { addStep = it },
+                            onTopChange = {},
+                            onBottomChange = {},
+                            quizMode = true,
+                            onSolveCompleted = { _, _, _ -> addSolves++ },
+                        )
+                        else -> Box(Modifier.testTag("otherTab"))
+                    }
+                }
+            }
+        }
+
+        rule.waitForIdle()
+        assertEquals(1, subSolves)
+
+        // Dispose tab 0 and return to it via SaveableStateProvider: must not double-count solve
+        rule.runOnIdle { activeTab = 2 }
+        rule.waitForIdle()
+        rule.runOnIdle { activeTab = 0 }
+        rule.waitForIdle()
+        assertEquals("Subtraction solve must not double-count on tab switch", 1, subSolves)
+
+        // Switch to Addition Quiz Mode at step 1, answer quiz, switch away and back: quiz stays solved
+        rule.runOnIdle { activeTab = 1 }
+        rule.waitForIdle()
+        rule.onNodeWithText("Show X-Ray").assertExists()
+        rule.onNodeWithText("4").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Show X-Ray").assertDoesNotExist()
+
+        rule.runOnIdle { activeTab = 2 }
+        rule.waitForIdle()
+        rule.runOnIdle { activeTab = 1 }
+        rule.waitForIdle()
+        rule.onNodeWithText("Show X-Ray").assertDoesNotExist()
+
+        // Advance Addition to Finish and confirm solve counts once across tab switch
+        rule.runOnIdle { addStep = 4 }
+        rule.waitForIdle()
+        assertEquals(1, addSolves)
+        rule.runOnIdle { activeTab = 2 }
+        rule.waitForIdle()
+        rule.runOnIdle { activeTab = 1 }
+        rule.waitForIdle()
+        assertEquals("Addition solve must not double-count on tab switch", 1, addSolves)
+    }
+
+    @Test
+    fun additionQuizModeMasksCarryInProofDrawingUntilAnswered() {
+        rule.setContent {
+            MathXRayTheme(dynamicColor = false) {
+                AdditionScreen(
+                    wide = false,
+                    topInput = 256,
+                    bottomInput = 378,
+                    digitRange = DigitRange.Three,
+                    step = 1,
+                    onStepChange = {},
+                    onTopChange = {},
+                    onBottomChange = {},
+                    quizMode = true,
+                )
+            }
+        }
+
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("carried in", substring = true).assertDoesNotExist()
+
+        // Answer 6 + 8 = 14 -> ones digit is 4
+        rule.onNodeWithText("4").performClick()
+        rule.waitForIdle()
+
+        rule.onNodeWithContentDescription("1 ten carried in.", substring = true).assertExists()
+    }
+
+    @Test
+    fun lessonPanelWarningBounceDoesNotRecomposeDuringAnimationTicks() {
+        val steps = generateSteps(423, 156)
+        var compositions = 0
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            MathXRayTheme(dynamicColor = false) {
+                SideEffect { compositions++ }
+                LessonPanel(
+                    step = steps[1], // Stage.UngroupOnes -> showWarning == true
+                    stepIndex = 1,
+                    totalSteps = steps.size,
+                    onAdvance = {},
+                )
+            }
+        }
+        rule.mainClock.advanceTimeByFrame()
+        val baseline = compositions
+
+        repeat(20) {
+            rule.mainClock.advanceTimeBy(16L)
+        }
+        assertEquals(
+            "Warning bounce animation must not trigger composition on animation ticks",
+            baseline,
+            compositions,
+        )
     }
 
     @Test

@@ -36,6 +36,7 @@ private const val NavigationBarDarkScrim = 0x801B1B1B.toInt()
 actual object PlatformConfig {
     actual val isIos: Boolean = false
     actual val supportsDynamicColor: Boolean = true
+    actual val supportsStoreReview: Boolean = true
 }
 
 actual fun logWarning(tag: String, message: String, throwable: Throwable?) {

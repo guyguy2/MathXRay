@@ -15,6 +15,21 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 private const val FIRST_READ_TIMEOUT_MS = 1000L
 
+internal suspend fun loadInitialSettings(
+    timeoutMs: Long = FIRST_READ_TIMEOUT_MS,
+    readSettings: suspend () -> AppSettings,
+    onSplashReady: () -> Unit,
+    onSettingsLoaded: (AppSettings?) -> Unit,
+) {
+    var initialSettings: AppSettings? = null
+    try {
+        initialSettings = withTimeoutOrNull(timeoutMs) { readSettings() }
+    } finally {
+        onSplashReady()
+    }
+    onSettingsLoaded(initialSettings)
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val splashScreen = installSplashScreen()
@@ -27,18 +42,17 @@ class MainActivity : ComponentActivity() {
         splashScreen.setKeepOnScreenCondition { !firstFrameReady }
 
         lifecycleScope.launch {
-            var initialSettings: AppSettings? = null
-            try {
-                initialSettings = withTimeoutOrNull(FIRST_READ_TIMEOUT_MS) {
-                    SettingsRepository(applicationContext).settings.first()
-                }
-            } finally {
-                val settings = initialSettings
-                setContent {
-                    MathXRayApp(initialSettings = settings)
-                }
-                firstFrameReady = true
-            }
+            loadInitialSettings(
+                readSettings = { SettingsRepository(applicationContext).settings.first() },
+                onSplashReady = { firstFrameReady = true },
+                onSettingsLoaded = { settings ->
+                    if (!isDestroyed && !isFinishing) {
+                        setContent {
+                            MathXRayApp(initialSettings = settings)
+                        }
+                    }
+                },
+            )
         }
     }
 }

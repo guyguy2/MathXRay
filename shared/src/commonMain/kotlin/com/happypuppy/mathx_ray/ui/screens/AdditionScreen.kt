@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
@@ -49,10 +50,16 @@ fun AdditionScreen(
     }
     val soundPlayer = LocalSoundPlayer.current
 
-    var solvedSteps by remember(topInput, bottomInput, digitRange, quizMode) {
+    var solvedSteps by rememberSaveable(
+        topInput,
+        bottomInput,
+        digitRange,
+        quizMode,
+        stateSaver = IntSetSaver,
+    ) {
         mutableStateOf(emptySet<Int>())
     }
-    var recordedSolve by remember(topInput, bottomInput, digitRange) {
+    var recordedSolve by rememberSaveable(topInput, bottomInput, digitRange) {
         mutableStateOf(false)
     }
 
@@ -103,6 +110,10 @@ fun AdditionScreen(
         currentStep.stage
     }
 
+    val drawingDisplayState = remember(topInput, bottomInput, drawingStage) {
+        additionDisplayState(topInput, bottomInput, drawingStage)
+    }
+
     LessonScaffold(
         wide = wide,
         celebrateFinish = currentStep.kind == StepKind.Finish,
@@ -131,7 +142,12 @@ fun AdditionScreen(
             )
         },
         drawingView = { mod ->
-            DrawingViewAdd(displayState, digitRange, modifier = mod, stage = drawingStage)
+            DrawingViewAdd(
+                state = drawingDisplayState,
+                digitRange = digitRange,
+                modifier = mod,
+                stage = currentStep.stage,
+            )
         },
         bottomBar = {
             LessonPanelWithQuiz(

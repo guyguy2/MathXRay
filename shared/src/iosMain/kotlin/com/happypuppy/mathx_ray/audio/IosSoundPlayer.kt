@@ -96,7 +96,10 @@ internal class IosSoundPlayer(
         val existingPlayer = playerNode
         if (existingEngine != null && existingPlayer != null) {
             if (!existingEngine.running) {
-                existingEngine.startAndReturnError(null)
+                AVAudioSession.sharedInstance().setActive(true, error = null)
+                if (!existingEngine.startAndReturnError(null)) {
+                    return null
+                }
             }
             return existingEngine to existingPlayer
         }

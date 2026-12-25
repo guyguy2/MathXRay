@@ -16,6 +16,7 @@ interface ExternalLinkHandler {
 expect object PlatformConfig {
     val isIos: Boolean
     val supportsDynamicColor: Boolean
+    val supportsStoreReview: Boolean
 }
 
 expect fun logWarning(tag: String, message: String, throwable: Throwable? = null)
