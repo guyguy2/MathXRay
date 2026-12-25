@@ -4,47 +4,30 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-
-    <!-- Monochrome Base-Ten Math Magnifier silhouette (inside 72dp safe zone) -->
+    <!-- Monochrome Base-Ten Math Magnifier silhouette strictly inside 60dp safe circle -->
     <!-- Magnifier ring (evenOdd outer/inner circle) -->
     <path
         android:fillColor="#FFFFFF"
         android:fillType="evenOdd"
-        android:pathData="
-            M50,24 a25,25 0 1 0 0.01,0 z
-            M50,29.5 a19.5,19.5 0 1 1 -0.01,0 z" />
-
-    <!-- Magnifier handle -->
+        android:pathData="M50.5,29.5 a21,21 0 1 0 0.01,0 z M50.5,34.2 a16.3,16.3 0 1 1 -0.01,0 z" />
+    <!-- Magnifier handle tucked safely inside r <= 30dp -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M65.8,61.6 L78.8,74.6 a4.6,4.6 0 0 1 -6.5,6.5 L59.3,68.1 Z" />
-
-    <!-- Inside lens: Hundred-flat (left) -->
+        android:pathData="M63.8,61.2 L74.2,71.6 a3.8,3.8 0 0 1 -5.4,5.4 L58.4,66.6 Z" />
+    <!-- Hundred-flat (left) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M36.5,38.5 h11.5 a1.5,1.5 0 0 1 1.5,1.5 v11.5 a1.5,1.5 0 0 1 -1.5,1.5 h-11.5 a1.5,1.5 0 0 1 -1.5,-1.5 v-11.5 a1.5,1.5 0 0 1 1.5,-1.5 z" />
-
-    <!-- Inside lens: Ten-stick (center-right) -->
+        android:pathData="M39.5,41.5 h9.5 a1.2,1.2 0 0 1 1.2,1.2 v9.5 a1.2,1.2 0 0 1 -1.2,1.2 h-9.5 a1.2,1.2 0 0 1 -1.2,-1.2 v-9.5 a1.2,1.2 0 0 1 1.2,-1.2 z" />
+    <!-- Ten-stick (center-right) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M53.5,37.8 h2.8 a1.2,1.2 0 0 1 1.2,1.2 v13 a1.2,1.2 0 0 1 -1.2,1.2 h-2.8 a1.2,1.2 0 0 1 -1.2,-1.2 v-13 a1.2,1.2 0 0 1 1.2,-1.2 z" />
-
-    <!-- Inside lens: Ones-dots (2x3 grid on right) -->
+        android:pathData="M53.5,41.0 h2.4 a1.0,1.0 0 0 1 1.0,1.0 v10.8 a1.0,1.0 0 0 1 -1.0,1.0 h-2.4 a1.0,1.0 0 0 1 -1.0,-1.0 v-10.8 a1.0,1.0 0 0 1 1.0,-1.0 z" />
+    <!-- Ones-dots (2x3 grid on right) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="
-            M61,40.5 a1.7,1.7 0 1 0 0.01,0 z
-            M65.5,40.5 a1.7,1.7 0 1 0 0.01,0 z
-            M61,45.5 a1.7,1.7 0 1 0 0.01,0 z
-            M65.5,45.5 a1.7,1.7 0 1 0 0.01,0 z
-            M61,50.5 a1.7,1.7 0 1 0 0.01,0 z
-            M65.5,50.5 a1.7,1.7 0 1 0 0.01,0 z" />
-
-    <!-- Inside lens: Plus & Minus badges along bottom -->
+        android:pathData="M59.8,43.0 a1.4,1.4 0 1 0 0.01,0 z M63.6,43.0 a1.4,1.4 0 1 0 0.01,0 z M59.8,47.2 a1.4,1.4 0 1 0 0.01,0 z M63.6,47.2 a1.4,1.4 0 1 0 0.01,0 z M59.8,51.4 a1.4,1.4 0 1 0 0.01,0 z M63.6,51.4 a1.4,1.4 0 1 0 0.01,0 z" />
+    <!-- Plus & Minus glyphs along bottom of lens -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="
-            M41,58.5 h6 a1.2,1.2 0 0 1 0,2.4 h-6 a1.2,1.2 0 0 1 0,-2.4 z
-            M44,55.5 a1.2,1.2 0 0 1 1.2,1.2 v6 a1.2,1.2 0 0 1 -2.4,0 v-6 a1.2,1.2 0 0 1 1.2,-1.2 z
-            M53,58.5 h6.5 a1.2,1.2 0 0 1 0,2.4 h-6.5 a1.2,1.2 0 0 1 0,-2.4 z" />
+        android:pathData="M43.0,58.2 h5.2 a1.0,1.0 0 0 1 0,2.0 h-5.2 a1.0,1.0 0 0 1 0,-2.0 z M45.6,55.6 a1.0,1.0 0 0 1 1.0,1.0 v5.2 a1.0,1.0 0 0 1 -2.0,0 v-5.2 a1.0,1.0 0 0 1 1.0,-1.0 z M53.2,58.2 h5.4 a1.0,1.0 0 0 1 0,2.0 h-5.4 a1.0,1.0 0 0 1 0,-2.0 z" />
 </vector>
