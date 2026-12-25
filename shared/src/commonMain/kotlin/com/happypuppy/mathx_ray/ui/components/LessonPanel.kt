@@ -671,7 +671,9 @@ private fun LessonPanelImpl(
                         }
                         Button(
                             onClick = onAdvanceWithHaptic,
-                            modifier = Modifier.semantics { stateDescription = progressDescription },
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .semantics { stateDescription = progressDescription },
                             shape = MaterialTheme.shapes.medium,
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = buttonContainer,

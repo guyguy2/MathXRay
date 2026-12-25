@@ -7,7 +7,12 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -51,5 +56,39 @@ class SettingsLayoutTest {
         }
 
         rule.onNodeWithText("Medium").performScrollTo().performClick().assertIsSelected()
+    }
+
+    @Test
+    fun soundEffectsToggleHasMinTouchTargetAndTogglesState() {
+        var soundOn by mutableStateOf(true)
+        rule.setContent {
+            MathXRayTheme(dynamicColor = false) {
+                SettingsScreen(
+                    themeMode = ThemeMode.System,
+                    onThemeModeChange = {},
+                    dynamicColor = false,
+                    onDynamicColorChange = {},
+                    digitRange = DigitRange.Two,
+                    onDigitRangeChange = {},
+                    soundEffects = soundOn,
+                    onSoundEffectsChange = { soundOn = it },
+                )
+            }
+        }
+
+        val soundRow = rule.onNodeWithText("Sound effects")
+        soundRow.performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+            .assertIsOn()
+            .performClick()
+        rule.waitForIdle()
+        assertEquals(false, soundOn)
+        soundRow.assertIsOff()
+        rule.onNodeWithText("Try It! Quiz mode")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithText("Dynamic color (Material You)")
+            .performScrollTo()
+            .assertHeightIsAtLeast(48.dp)
     }
 }
