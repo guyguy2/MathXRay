@@ -44,6 +44,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -91,6 +92,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -113,6 +115,7 @@ import com.happypuppy.mathx_ray.domain.AdditionStep
 import com.happypuppy.mathx_ray.domain.LessonAction
 import com.happypuppy.mathx_ray.domain.MathPlace
 import com.happypuppy.mathx_ray.domain.MathSticker
+import com.happypuppy.mathx_ray.domain.QuizOption
 import com.happypuppy.mathx_ray.domain.QuizOptionLabel
 import com.happypuppy.mathx_ray.domain.QuizPrompt
 import com.happypuppy.mathx_ray.domain.QuizQuestion
@@ -529,46 +532,86 @@ private fun LessonPanelImpl(
             ) {
                 val activeQuiz = quizPrompt?.takeIf { !quizSolvedForStep }
                 if (activeQuiz != null) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .offset { IntOffset(shakeOffset.value.dp.roundToPx(), 0) }
-                            .padding(vertical = 4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    ) {
-                        for (option in activeQuiz.options) {
-                            val triedWrong = option.id in wrongIds
-                            val labelText = when {
-                                option.numericValue != null -> option.numericValue.toString()
-                                option.choiceLabel == QuizOptionLabel.GoNextDoor ->
-                                    stringResource(Res.string.quiz_choice_go_next_door)
-                                else -> stringResource(Res.string.quiz_choice_plenty_here)
-                            }
-                            FilledTonalButton(
-                                onClick = {
-                                    if (option.isCorrect) {
-                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                        soundPlayer.playQuizCorrect()
-                                        onQuizSolved?.invoke()
-                                    } else {
-                                        haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                                        soundPlayer.playQuizHint()
-                                        wrongIds = wrongIds + option.id
-                                        wrongShakePulse++
-                                    }
-                                },
-                                enabled = !triedWrong,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = 48.dp),
+                    val largeFont = LocalDensity.current.fontScale >= 1.5f
+                    val hasTextChoices = activeQuiz.options.any { it.numericValue == null }
+                    val quizContainerModifier = Modifier
+                        .fillMaxWidth()
+                        .offset { IntOffset(shakeOffset.value.dp.roundToPx(), 0) }
+                        .padding(vertical = 4.dp)
+                    val quizOptionButton: @Composable (QuizOption, Modifier) -> Unit = { option, buttonModifier ->
+                        val triedWrong = option.id in wrongIds
+                        val labelText = when {
+                            option.numericValue != null -> option.numericValue.toString()
+                            option.choiceLabel == QuizOptionLabel.GoNextDoor ->
+                                stringResource(Res.string.quiz_choice_go_next_door)
+                            else -> stringResource(Res.string.quiz_choice_plenty_here)
+                        }
+                        FilledTonalButton(
+                            onClick = {
+                                if (option.isCorrect) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                    soundPlayer.playQuizCorrect()
+                                    onQuizSolved?.invoke()
+                                } else {
+                                    haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                                    soundPlayer.playQuizHint()
+                                    wrongIds = wrongIds + option.id
+                                    wrongShakePulse++
+                                }
+                            },
+                            enabled = !triedWrong,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = buttonModifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(
+                                text = labelText,
+                                textAlign = TextAlign.Center,
+                                style = MaterialTheme.typography.titleMedium.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                            )
+                        }
+                    }
+                    when {
+                        largeFont && hasTextChoices -> {
+                            Column(
+                                modifier = quizContainerModifier,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
-                                Text(
-                                    text = labelText,
-                                    style = MaterialTheme.typography.titleMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontFeatureSettings = "tnum",
-                                    ),
-                                )
+                                for (option in activeQuiz.options) {
+                                    quizOptionButton(option, Modifier.fillMaxWidth())
+                                }
+                            }
+                        }
+                        largeFont && activeQuiz.options.size > 2 -> {
+                            Column(
+                                modifier = quizContainerModifier,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                for (pair in activeQuiz.options.chunked(2)) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                    ) {
+                                        for (option in pair) {
+                                            quizOptionButton(option, Modifier.weight(1f))
+                                        }
+                                        if (pair.size == 1) {
+                                            Spacer(modifier = Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        else -> {
+                            Row(
+                                modifier = quizContainerModifier,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            ) {
+                                for (option in activeQuiz.options) {
+                                    quizOptionButton(option, Modifier.weight(1f))
+                                }
                             }
                         }
                     }

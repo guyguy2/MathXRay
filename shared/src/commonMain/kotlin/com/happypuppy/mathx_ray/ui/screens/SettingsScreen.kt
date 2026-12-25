@@ -58,6 +58,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -99,6 +100,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -285,7 +287,7 @@ fun SettingsScreen(
                     }
                     Text(
                         stringResource(Res.string.settings_practice_help),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                     )
@@ -479,43 +481,44 @@ fun ParentGateDialog(
         Res.string.parent_gate_prompt
     }
 
+    val parentDensity = LocalDensity.current
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
-            Text(
-                text = stringResource(Res.string.parent_gate_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            CompositionLocalProvider(LocalDensity provides parentDensity) {
+                Text(
+                    text = stringResource(Res.string.parent_gate_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
         },
         text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = if (wrongAttempt) {
-                        stringResource(Res.string.parent_gate_try_again)
-                    } else {
-                        stringResource(promptRes)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
-                Text(
-                    text = stringResource(Res.string.parent_gate_equation, challenge.left, challenge.right),
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            CompositionLocalProvider(LocalDensity provides parentDensity) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    challenge.choices.forEach { option ->
+                    Text(
+                        text = if (wrongAttempt) {
+                            stringResource(Res.string.parent_gate_try_again)
+                        } else {
+                            stringResource(promptRes)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                    Text(
+                        text = stringResource(Res.string.parent_gate_equation, challenge.left, challenge.right),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    val stackChoices = LocalDensity.current.fontScale >= 1.5f
+                    val choiceButton: @Composable (Int, Modifier) -> Unit = { option, buttonModifier ->
                         FilledTonalButton(
                             onClick = {
                                 if (option == challenge.answer) {
@@ -525,25 +528,50 @@ fun ParentGateDialog(
                                     challenge = generateParentGateChallenge()
                                 }
                             },
-                            modifier = Modifier.heightIn(min = 48.dp).weight(1f),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = buttonModifier.heightIn(min = 48.dp),
                         ) {
-                            Text(option.toString(), style = MaterialTheme.typography.labelLarge)
+                            Text(
+                                text = option.toString(),
+                                style = MaterialTheme.typography.labelLarge.copy(fontFeatureSettings = "tnum"),
+                            )
                         }
                     }
-                }
-                if (destination == ParentGateDestination.PrivacyPolicy) {
-                    Text(
-                        text = PRIVACY_POLICY_URL,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (stackChoices) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            challenge.choices.forEach { option ->
+                                choiceButton(option, Modifier.fillMaxWidth())
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        ) {
+                            challenge.choices.forEach { option ->
+                                choiceButton(option, Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    if (destination == ParentGateDestination.PrivacyPolicy) {
+                        Text(
+                            text = PRIVACY_POLICY_URL,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(Res.string.parent_gate_cancel))
+            CompositionLocalProvider(LocalDensity provides parentDensity) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(Res.string.parent_gate_cancel))
+                }
             }
         },
     )

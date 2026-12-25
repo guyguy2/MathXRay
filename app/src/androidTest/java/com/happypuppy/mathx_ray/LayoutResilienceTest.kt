@@ -22,11 +22,14 @@ import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.ForcedSize
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.unit.Constraints
@@ -37,6 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.happypuppy.mathx_ray.domain.DigitRange
 import com.happypuppy.mathx_ray.domain.AdditionStage
+import com.happypuppy.mathx_ray.domain.MathSticker
+import com.happypuppy.mathx_ray.domain.ParentGateChallenge
 import com.happypuppy.mathx_ray.domain.Stage
 import com.happypuppy.mathx_ray.domain.additionDisplayState
 import com.happypuppy.mathx_ray.domain.generateAdditionSteps
@@ -45,7 +50,11 @@ import com.happypuppy.mathx_ray.domain.subtractionDisplayState
 import com.happypuppy.mathx_ray.ui.components.LessonPanel
 import com.happypuppy.mathx_ray.ui.components.NumericalView
 import com.happypuppy.mathx_ray.ui.components.NumericalViewAdd
+import com.happypuppy.mathx_ray.ui.components.StickerTrayDialog
+import com.happypuppy.mathx_ray.ui.screens.AboutScreen
 import com.happypuppy.mathx_ray.ui.screens.AdditionScreen
+import com.happypuppy.mathx_ray.ui.screens.ParentGateDestination
+import com.happypuppy.mathx_ray.ui.screens.ParentGateDialog
 import com.happypuppy.mathx_ray.ui.screens.SubtractionScreen
 import com.happypuppy.mathx_ray.ui.theme.MathXRayTheme
 import org.junit.Assert.assertEquals
@@ -324,6 +333,160 @@ class LayoutResilienceTest {
             show(scale)
             // ones column: carry label 13 (3 + 10), top digit 3, bottom digit 6, result digit 7
             assertSameColumn("ones", scale, listOf("13", "3", "6", "7"))
+        }
+    }
+
+    @Test fun parentGateDialogStacksChoicesAtDoubleFontScale() {
+        var passed = 0
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 740.dp))) {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                    MathXRayTheme(dynamicColor = false) {
+                        ParentGateDialog(
+                            onPassed = { passed++ },
+                            onDismiss = {},
+                            destination = ParentGateDestination.PlayStore,
+                            initialChallenge = ParentGateChallenge(left = 7, right = 8, choices = listOf(54, 56, 64)),
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val first = rule.onNodeWithText("54").fetchSemanticsNode().boundsInRoot
+        val second = rule.onNodeWithText("56").fetchSemanticsNode().boundsInRoot
+        val third = rule.onNodeWithText("64").fetchSemanticsNode().boundsInRoot
+        assertTrue("Expected 54 above 56 at 2.0x font scale: $first vs $second", first.bottom <= second.top + 1f)
+        assertTrue("Expected 56 above 64 at 2.0x font scale: $second vs $third", second.bottom <= third.top + 1f)
+        for (choice in listOf("54", "56", "64")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(choice, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+            assertEquals("Choice '$choice' must stay single-line at 2.0x font scale", 1, layouts.single().lineCount)
+        }
+        rule.onNodeWithText("56").performScrollTo().performClick()
+        assertEquals(1, passed)
+    }
+
+    @Test fun stickerTrayDialogFallsBackToSingleColumnAtDoubleFontScale() {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 740.dp))) {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                    MathXRayTheme(dynamicColor = false) {
+                        StickerTrayDialog(
+                            unlockedIds = setOf(MathSticker.FirstSpark.id, MathSticker.ZeroHero.id),
+                            solvedCount = 4,
+                            onDismiss = {},
+                        )
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        val first = rule.onNodeWithText("First Spark", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val second = rule.onNodeWithText("Regroup Star", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Expected sticker cards to stack in 1 column at 2.0x font scale: $first vs $second",
+            first.bottom <= second.top + 1f,
+        )
+        for ((_, layout) in textNodes()) {
+            assertFalse("'${layout.layoutInput.text.text}' clipped vertically at 2.0x", layout.didOverflowHeight)
+            assertTrue(
+                "'${layout.layoutInput.text.text}' too wide for box: ${layout.multiParagraph.minIntrinsicWidth} > ${layout.size.width}",
+                layout.multiParagraph.minIntrinsicWidth <= layout.size.width + 1f,
+            )
+        }
+    }
+
+    @Test fun aboutLicensesDialogScrollsAtDoubleFontScale() {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 740.dp))) {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                    MathXRayTheme(dynamicColor = false) {
+                        AboutScreen(onNavigateBack = {})
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Open-source licenses").performScrollTo().performClick()
+        rule.onNode(
+            hasText("Nunito and JetBrains Mono", substring = true) and hasAnyAncestor(verticalScroll),
+        ).assertExists()
+        rule.onNodeWithText("Close").assertIsDisplayed().performClick()
+    }
+
+    @Test fun quizTextChoicesStackVerticallyAtDoubleFontScale() {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 740.dp))) {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                    WithWindowSize(DpSize(360.dp, 740.dp)) {
+                        MathXRayTheme(dynamicColor = false) {
+                            SubtractionScreen(
+                                wide = false,
+                                topInput = 423,
+                                bottomInput = 156,
+                                digitRange = DigitRange.Three,
+                                step = 1,
+                                onStepChange = {},
+                                onTopChange = {},
+                                onBottomChange = {},
+                                quizMode = true,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText("Plenty Here!").performScrollTo()
+        val goNext = rule.onNodeWithText("Go Next Door!").fetchSemanticsNode().boundsInRoot
+        val plenty = rule.onNodeWithText("Plenty Here!").fetchSemanticsNode().boundsInRoot
+        assertTrue(
+            "Expected quiz text choices to stack vertically at 2.0x: $goNext vs $plenty",
+            goNext.bottom <= plenty.top + 1f,
+        )
+        for (choice in listOf("Go Next Door!", "Plenty Here!")) {
+            val layouts = mutableListOf<TextLayoutResult>()
+            rule.onNodeWithText(choice, useUnmergedTree = true).fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult].action!!(layouts)
+            val layout = layouts.single()
+            assertFalse("'$choice' clipped vertically at 2.0x", layout.didOverflowHeight)
+            assertTrue(
+                "'$choice' word wider than box: ${layout.multiParagraph.minIntrinsicWidth} > ${layout.size.width}",
+                layout.multiParagraph.minIntrinsicWidth <= layout.size.width + 1f,
+            )
+        }
+    }
+
+    @Test fun quizNumericChoicesArrangeWithoutOverflowAtDoubleFontScale() {
+        rule.setContent {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(360.dp, 740.dp))) {
+                DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(2f)) {
+                    WithWindowSize(DpSize(360.dp, 740.dp)) {
+                        MathXRayTheme(dynamicColor = false) {
+                            AdditionScreen(
+                                wide = false,
+                                topInput = 256,
+                                bottomInput = 378,
+                                digitRange = DigitRange.Three,
+                                step = 1,
+                                onStepChange = {},
+                                onTopChange = {},
+                                onBottomChange = {},
+                                quizMode = true,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        rule.onNodeWithText("Show X-Ray").performScrollTo()
+        for ((_, layout) in textNodes()) {
+            assertFalse("'${layout.layoutInput.text.text}' clipped vertically at 2.0x", layout.didOverflowHeight)
+            assertTrue(
+                "'${layout.layoutInput.text.text}' too wide for box: ${layout.multiParagraph.minIntrinsicWidth} > ${layout.size.width}",
+                layout.multiParagraph.minIntrinsicWidth <= layout.size.width + 1f,
+            )
         }
     }
 }

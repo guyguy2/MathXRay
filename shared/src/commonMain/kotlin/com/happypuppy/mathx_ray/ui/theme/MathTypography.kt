@@ -65,10 +65,10 @@ fun buildMathTypography(
             lineHeight = 19.sp,
             fontWeight = FontWeight.ExtraBold,
         ),
-        lessonInstruction = typography.bodySmall.copy(
-            fontSize = 13.5.sp,
-            lineHeight = 19.sp,
-            fontStyle = FontStyle.Italic,
+        lessonInstruction = typography.bodyMedium.copy(
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
+            fontStyle = FontStyle.Normal,
         ),
         lessonWarning = typography.labelMedium.copy(
             fontWeight = FontWeight.Black,

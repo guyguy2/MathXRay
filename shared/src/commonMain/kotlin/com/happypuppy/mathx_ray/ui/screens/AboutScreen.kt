@@ -67,6 +67,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +78,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
@@ -335,38 +337,48 @@ fun AboutScreen(
     }
 
     if (showLicensesDialog) {
+        val parentDensity = LocalDensity.current
         AlertDialog(
             onDismissRequest = { showLicensesDialog = false },
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
-                Text(
-                    text = stringResource(Res.string.settings_about_licenses_title),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                CompositionLocalProvider(LocalDensity provides parentDensity) {
                     Text(
-                        text = stringResource(
-                            if (PlatformConfig.isIos) Res.string.settings_about_licenses_body_ios
-                            else Res.string.settings_about_licenses_body,
-                        ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        text = stringResource(
-                            if (PlatformConfig.isIos) Res.string.settings_about_privacy_body_ios
-                            else Res.string.settings_about_privacy_body,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = stringResource(Res.string.settings_about_licenses_title),
+                        style = MaterialTheme.typography.titleLarge,
                     )
                 }
             },
+            text = {
+                CompositionLocalProvider(LocalDensity provides parentDensity) {
+                    Column(
+                        modifier = Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            text = stringResource(
+                                if (PlatformConfig.isIos) Res.string.settings_about_licenses_body_ios
+                                else Res.string.settings_about_licenses_body,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = stringResource(
+                                if (PlatformConfig.isIos) Res.string.settings_about_privacy_body_ios
+                                else Res.string.settings_about_privacy_body,
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            },
             confirmButton = {
-                TextButton(onClick = { showLicensesDialog = false }) {
-                    Text(stringResource(Res.string.about_licenses_close))
+                CompositionLocalProvider(LocalDensity provides parentDensity) {
+                    TextButton(onClick = { showLicensesDialog = false }) {
+                        Text(stringResource(Res.string.about_licenses_close))
+                    }
                 }
             },
         )
